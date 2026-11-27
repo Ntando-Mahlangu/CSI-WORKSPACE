@@ -6,12 +6,9 @@ The code lives on GitHub. Railway builds it from the repository and runs it, and
 
 ## 1. Create the service
 
-1. Sign in at **railway.com** with GitHub. Use the account that has access to `Ntando-Mahlangu/Nkosi-Intergration`.
-2. **New Project → Deploy from GitHub repo →** choose `Nkosi-Intergration`. If Railway asks, allow it access to that repository.
-3. Open the new service, then **Settings**:
-   - **Source → Root Directory:** `csi-workspace`
-   - **Source → Branch:** `main`. If the code hasn't been merged to `main` yet, choose `claude/clever-dirac-pl6rdt`.
-   - **Config-as-code → Railway config file:** `/csi-workspace/railway.json`. This sets the Dockerfile build, the `/health` check, restart-on-failure and a single instance.
+1. Sign in at **railway.com** with GitHub. Use the account that owns `Ntando-Mahlangu/CSI-WORKSPACE`.
+2. **New Project → Deploy from GitHub repo →** choose `CSI-WORKSPACE`. If Railway asks, allow it access to that repository.
+3. Nothing else to configure for the source. The app is at the top level of the repository, Railway deploys the `main` branch, and it picks up `railway.json` (Dockerfile build, `/health` check, restart-on-failure, single instance) automatically.
 
 ## 2. Add the permanent volume (required)
 

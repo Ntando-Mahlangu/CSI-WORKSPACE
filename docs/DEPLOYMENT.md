@@ -7,7 +7,8 @@ Node.js **22.13+** (uses the built-in `node:sqlite`), or Docker.
 ## Local development
 
 ```bash
-cd csi-workspace
+git clone https://github.com/Ntando-Mahlangu/CSI-WORKSPACE.git
+cd CSI-WORKSPACE
 npm install
 npm run dev          # API on :4000 (redirects browsers to the app), web app on :5173
 ```
@@ -24,7 +25,8 @@ Follow **[DEPLOY_RAILWAY.md](DEPLOY_RAILWAY.md)**: GitHub → Railway, with a pe
 ## Production (Docker)
 
 ```bash
-cd csi-workspace
+git clone https://github.com/Ntando-Mahlangu/CSI-WORKSPACE.git
+cd CSI-WORKSPACE
 cp .env.example .env   # NODE_ENV=production, PUBLIC_URL=https://workspace.your-domain, BOOTSTRAP_ADMIN_EMAIL/PASSWORD
 docker compose up -d --build
 ```

@@ -11,7 +11,8 @@ CSI Workspace brings together personal work management, meetings and action capt
 Requires **Node.js 22.13 or newer** (`node -v` to check; get the LTS from nodejs.org).
 
 ```bash
-cd csi-workspace
+git clone https://github.com/Ntando-Mahlangu/CSI-WORKSPACE.git
+cd CSI-WORKSPACE
 npm install
 npm run dev
 ```
