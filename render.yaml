@@ -1,0 +1,30 @@
+# Render Blueprint — one-click deploy of CSI Workspace for a real pilot.
+# Render dashboard → New → Blueprint → select this repository → enter the two values it asks for → Apply.
+services:
+  - type: web
+    name: csi-workspace
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    region: frankfurt # closest Render region to South Africa
+    plan: starter # persistent disks need a paid plan
+    numInstances: 1 # one instance: SQLite database + in-process scheduler
+    healthCheckPath: /health
+    autoDeploy: true
+    disk:
+      name: csi-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "4000"
+      - key: DATABASE_PATH
+        value: /data/csi-workspace.db
+      - key: SEED_DEMO_DATA
+        value: "false"
+      # First administrator — created only when the database is empty; must change password at first sign-in.
+      - key: BOOTSTRAP_ADMIN_EMAIL
+        sync: false
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        sync: false

@@ -13,4 +13,7 @@ describe("deployment config", () => {
   it("never exposes a demo password in production", () => {
     expect(loadConfig({ NODE_ENV: "production" }).demoPassword).toBe("");
   });
+  it("uses Render's external URL", () => {
+    expect(loadConfig({ NODE_ENV: "production", RENDER_EXTERNAL_URL: "https://csi-workspace.onrender.com" }).publicUrl).toBe("https://csi-workspace.onrender.com");
+  });
 });
