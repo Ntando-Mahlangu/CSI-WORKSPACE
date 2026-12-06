@@ -72,6 +72,7 @@ Every push to the selected branch redeploys automatically. Data on the `/data` v
 | Symptom | Fix |
 |---|---|
 | Deployment is Active but the site shows "Application failed to respond" | Port mismatch. Add the variable `PORT=4000` and make sure the domain's target port (Settings → Networking) is 4000. |
+| Build fails with "The Dockerfile failed validation" | Railway rejects `VOLUME` lines in Dockerfiles. Fixed in this repository; make sure Railway is building the latest commit on `main`. |
 | Deploy fails at the health check | Open **Deployments → View logs**. Most often a variable is mistyped. |
 | Data disappeared after a redeploy | The volume is missing or not mounted at `/data`. Add it (step 2). |
 | Can't sign in with the bootstrap admin | The admin is only created when the database is empty. If you changed the email after the first deploy, sign in with the original one, or delete and re-create the volume (this erases data). |
