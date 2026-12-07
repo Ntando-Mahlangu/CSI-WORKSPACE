@@ -24,6 +24,7 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
   "retention.sessions_days": 30,
   "retention.meeting_transcripts_days": 0,
   "fakawe.default_audience": "management",
+  "backup.keep": 14,
 };
 
 export const DEFAULT_TAXONOMIES: Record<string, string[]> = {
@@ -77,6 +78,8 @@ export const DEFAULT_AUTOMATIONS = [
   { key: "fakawe_missing_updates", name: "Reporting deadline reminders", trigger: "daily schedule", action: "notify project owners", description: "Remind owners of active projects without an update in the open reporting period, 2 days before the deadline." },
   { key: "knowledge_review_due", name: "Knowledge review due", trigger: "daily schedule", action: "notify knowledge owner", description: "Procedures and knowledge items past their review date." },
   { key: "meeting_actions_review", name: "Meeting actions ready", trigger: "meeting notes processed", action: "notify meeting owner", description: "Tell the meeting owner when suggested actions are ready for review." },
+  { key: "email_daily_digest", name: "Daily email digest", trigger: "daily schedule (from 06:00)", action: "email each person a summary", description: "When email is switched on: one email per person with unread updates from the last day and what is due or overdue. Respects each person's email preference." },
+  { key: "daily_backup", name: "Daily database backup", trigger: "daily schedule", action: "snapshot the database", description: "Make one consistent copy of the database per day on the server's disk and keep the newest copies (Settings: backup.keep, default 14)." },
   { key: "retention_purge", name: "Retention policy enforcement", trigger: "daily schedule", action: "delete expired records", description: "Apply configured retention periods (sessions, notifications, AI suggestions, audit log, transcripts)." },
 ];
 

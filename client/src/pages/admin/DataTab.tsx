@@ -6,10 +6,12 @@ import { humanize } from "../../lib/format";
 import { Badge, Button, Callout, Card, Checkbox, ErrorState, FormError, Loading, Modal, SelectInput, TextArea, TextInput } from "../../components/ui";
 import { Icon } from "../../components/Icon";
 import { errFields } from "./shared";
+import { BackupsCard } from "./OpsCards";
 
 export default function DataTab() {
   return (
     <div className="stack">
+      <BackupsCard />
       <ImportWizard />
       <Exports />
       <Retention />

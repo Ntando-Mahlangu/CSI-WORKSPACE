@@ -133,6 +133,21 @@ export const NOTIFICATION_TYPES: Record<string, string> = {
   system: "Important system notifications",
 };
 
+export interface NotificationCreated {
+  id: string;
+  user_id: string;
+  type: string;
+  title: string;
+  body: string;
+  link: string;
+}
+type NotifyHook = (db: Db, n: NotificationCreated) => void;
+let notifyHook: NotifyHook | null = null;
+/** Lets delivery channels (email) react to new notifications without coupling this module to them. */
+export function setNotifyHook(fn: NotifyHook | null) {
+  notifyHook = fn;
+}
+
 /** Create an in-app notification, honouring user mute preferences and dedupe keys. */
 export function notify(db: Db, n: NotifyInput): boolean {
   if (!n.userId) return false;
@@ -147,21 +162,25 @@ export function notify(db: Db, n: NotifyInput): boolean {
       /* malformed prefs → deliver */
     }
   }
+  const nid = newId("ntf");
+  const link = n.link ?? (n.entity ? linkFor(n.entity.type, n.entity.id) : "");
   const r = db.run(
     `INSERT OR IGNORE INTO notifications (id, user_id, type, title, body, entity_type, entity_id, link, dedupe_key, created_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    newId("ntf"),
+    nid,
     n.userId,
     n.type,
     n.title.slice(0, 300),
     (n.body ?? "").slice(0, 1000),
     n.entity?.type ?? null,
     n.entity?.id ?? null,
-    n.link ?? (n.entity ? linkFor(n.entity.type, n.entity.id) : ""),
+    link,
     n.dedupeKey ?? null,
     nowIso(),
   );
-  return Number(r.changes) > 0;
+  const created = Number(r.changes) > 0;
+  if (created && notifyHook) notifyHook(db, { id: nid, user_id: n.userId, type: n.type, title: n.title.slice(0, 300), body: (n.body ?? "").slice(0, 1000), link });
+  return created;
 }
 
 export function getSetting<T>(db: Db, key: string, fallback: T): T {

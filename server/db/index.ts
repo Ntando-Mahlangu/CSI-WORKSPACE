@@ -29,9 +29,12 @@ export type Params = SQLInputValue[] | Record<string, SQLInputValue>;
  */
 export class Db {
   readonly raw: DatabaseSyncT;
+  /** Path of the database file (":memory:" for in-memory databases). */
+  readonly file: string;
   private txDepth = 0;
 
   constructor(file: string) {
+    this.file = file;
     if (file !== ":memory:") fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
     this.raw = new DatabaseSync(file);
     this.raw.exec("PRAGMA foreign_keys = ON;");

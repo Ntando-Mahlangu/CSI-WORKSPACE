@@ -29,6 +29,13 @@ BOOTSTRAP_ADMIN_EMAIL=your.name@your-domain.org
 BOOTSTRAP_ADMIN_PASSWORD=Choose-a-strong-temporary-password-1
 ```
 
+**Optional: email notifications**
+- `EMAIL_PROVIDER=resend` (or `postmark`)
+- `EMAIL_API_KEY=...`: from the provider's dashboard
+- `EMAIL_FROM=CSI Workspace <workspace@your-domain.org>`: an address on a domain you've verified with the provider
+
+Then sign in as an admin, open **Administration → Settings → Email notifications**, switch it on, and click **Send me a test email**.
+
 **Optional:**
 - `ANTHROPIC_API_KEY=...` turns on AI suggestions. Without it, the rule-based extractor is used.
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_ALLOWED_DOMAIN` enable Google Workspace sign-in (see DEPLOYMENT.md).
@@ -61,7 +68,7 @@ To use an address such as `workspace.changescience.org`:
 
 ## Backups
 
-Railway volumes are not a backup. Regularly download a copy: **Administration → Data → Export** for CSV copies of records. For the full database file, use `railway volume` / `railway ssh` with the Railway CLI to copy `/data/csi-workspace.db`. Schedule this weekly, or daily once real work depends on it.
+The app makes an **automatic backup every day** and keeps the newest 14, in `/data/backups` on the volume. Admins can also click **Back up now** and **Download** under **Administration → Data & retention**. Backups on the volume don't protect you if the volume itself is lost, so **download the newest backup at least weekly** and keep it somewhere else, such as CSI's Google Drive. Restore steps are on the same screen.
 
 ## Updating
 

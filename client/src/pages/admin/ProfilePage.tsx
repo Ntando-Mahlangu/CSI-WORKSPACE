@@ -3,7 +3,7 @@ import { useLocation } from "react-router-dom";
 import { api } from "../../lib/api";
 import { useApi } from "../../lib/hooks";
 import { useAuth, useLookups, useToast } from "../../lib/app-state";
-import { Avatar, Badge, Button, Callout, Card, FormError, KeyValue, Loading, PageHeader, TextInput } from "../../components/ui";
+import { Avatar, Badge, Button, Callout, Card, FormError, KeyValue, Loading, PageHeader, SelectInput, TextInput } from "../../components/ui";
 import { ChangePasswordForm } from "../ChangePassword";
 import "./admin.css";
 
@@ -95,7 +95,9 @@ function NotificationPrefs() {
   const toast = useToast();
   const { refresh } = useAuth();
   const { data, loading, reload } = useApi<{ types: NtfType[] }>("/notifications/types");
+  const { me } = useAuth();
   const [muted, setMuted] = useState<string[] | null>(null);
+  const [emailPref, setEmailPref] = useState<string>(String(me?.user.preferences.emailNotifications ?? "immediate"));
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (data) setMuted(data.types.filter((t) => t.muted).map((t) => t.key));
@@ -104,6 +106,7 @@ function NotificationPrefs() {
     setBusy(true);
     try {
       await api.patch("/notifications/preferences", { mutedNotifications: muted });
+      await api.patch("/me", { preferences: { emailNotifications: emailPref } });
       toast.success("Notification preferences saved");
       reload();
       refresh();
@@ -125,7 +128,17 @@ function NotificationPrefs() {
                 <span className="small">{t.label}</span>
               </label>
             ))}
-            <Callout icon="info">Email notifications are not yet available; everything is delivered in the notification centre.</Callout>
+            <SelectInput
+              label="Email"
+              value={emailPref}
+              onChange={setEmailPref}
+              options={[
+                { value: "immediate", label: "Important items immediately, plus a daily summary" },
+                { value: "digest", label: "Daily summary only" },
+                { value: "off", label: "No email" },
+              ]}
+              hint="Emails are only sent once an administrator has switched email on. Muted types above are never emailed."
+            />
           </>
         )}
       </Card>

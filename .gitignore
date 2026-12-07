@@ -1,7 +1,7 @@
 node_modules/
 dist-client/
 dist-server/
-data/*.db*
+data/
 .env
 test-results/
 playwright-report/

@@ -22,6 +22,7 @@ export interface Agent {
   patch: (url: string, body?: object) => request.Test;
   put: (url: string, body?: object) => request.Test;
   del: (url: string) => request.Test;
+  upload: (url: string, body: Buffer, headers: Record<string, string>) => request.Test;
 }
 
 export async function setup(opts: { seed?: boolean; env?: Record<string, string> } = {}) {
@@ -42,6 +43,11 @@ export async function setup(opts: { seed?: boolean; env?: Record<string, string>
       patch: (url, body = {}) => agent.patch(url).set("x-csi-request", "1").send(body),
       put: (url, body = {}) => agent.put(url).set("x-csi-request", "1").send(body),
       del: (url) => agent.delete(url).set("x-csi-request", "1"),
+      upload: (url, body, headers) => {
+        let r = agent.post(url).set("x-csi-request", "1");
+        for (const [k, v] of Object.entries(headers)) r = r.set(k, v);
+        return r.send(body);
+      },
     };
   }
   return { db, app, config, as, userId, anon: () => request(app) };

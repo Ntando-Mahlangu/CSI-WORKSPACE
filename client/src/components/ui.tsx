@@ -149,7 +149,7 @@ export function StatCard({ label, value, hint, icon, tone, onClick, ariaLabel }:
     </>
   );
   return onClick ? (
-    <button className={`stat-card ${tone ? `tone-${tone}` : ""}`} onClick={onClick} aria-label={ariaLabel}>
+    <button className={`stat-card ${tone ? `tone-${tone}` : ""}`} onClick={onClick} title={ariaLabel}>
       {inner}
     </button>
   ) : (
@@ -167,7 +167,7 @@ export function ProgressBar({ value, label, tone }: { value: number | null | und
           <span>{value === null || value === undefined ? "—" : `${v}%`}</span>
         </div>
       )}
-      <div className={`progress ${tone ? `tone-${tone}` : ""}`} role="progressbar" aria-valuenow={v} aria-valuemin={0} aria-valuemax={100} aria-label={label ?? "Progress"}>
+      <div className={`progress ${tone ? `tone-${tone}` : ""}`} role="progressbar" aria-valuenow={v} aria-valuemin={0} aria-valuemax={100} aria-label={label ? `${label} progress` : "Progress"}>
         <span style={{ width: `${v}%` }} />
       </div>
     </div>

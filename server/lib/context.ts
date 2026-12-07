@@ -30,6 +30,9 @@ export interface AppConfig {
   aiModel: string;
   google: { clientId: string; clientSecret: string; allowedDomain: string };
   demoPassword: string;
+  email: { provider: "resend" | "postmark" | "none"; apiKey: string; from: string };
+  uploadDir: string;
+  maxUploadMb: number;
 }
 
 declare module "express-serve-static-core" {

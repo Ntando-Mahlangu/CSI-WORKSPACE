@@ -11,6 +11,7 @@ import { bootstrap } from "./db/bootstrap.js";
 import { seedDemo, ensureBootstrapAdmin } from "./db/seed.js";
 import { createApp, loadConfig } from "./app.js";
 import { startAutomation } from "./automation.js";
+import { startEmailSender } from "./email.js";
 
 const config = loadConfig();
 const db = openDb(process.env.DATABASE_PATH || "./data/csi-workspace.db");
@@ -61,3 +62,4 @@ server.on("error", (e: NodeJS.ErrnoException) => {
   process.exit(1);
 });
 startAutomation({ db, config });
+startEmailSender({ db, config });

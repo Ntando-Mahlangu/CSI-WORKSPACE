@@ -1,7 +1,7 @@
 /**
  * Core cross-cutting routes: current user, lookups, comments, attachments (document links), entity links.
  */
-import { Router } from "express";
+import express, { Router } from "express";
 import { z } from "zod";
 import { h, parse, badRequest, notFound, forbidden, zTitle, zText } from "../lib/http.js";
 import { can, currentUser } from "../lib/context.js";
@@ -11,6 +11,7 @@ import { canViewEntity, projectVisibleSql, canManageProject, canManageMeeting } 
 import { PERMISSIONS } from "../lib/permissions.js";
 import { aiStatus } from "../ai/service.js";
 import type { Db } from "../db/index.js";
+import { ALLOWED_TYPES, extensionOf, filePath, looksLike, removeFile, safeFileName, storeFile } from "../lib/uploads.js";
 import type { AuthUser } from "../lib/context.js";
 
 export const coreRouter = Router();
@@ -59,6 +60,7 @@ coreRouter.patch(
             defaultTaskView: z.string().max(40).optional(),
             timezone: z.string().max(60).optional(),
             compactLists: z.boolean().optional(),
+            emailNotifications: z.enum(["immediate", "digest", "off"]).optional(),
           })
           .optional(),
       }),
@@ -216,9 +218,66 @@ coreRouter.delete(
     const a = db.get<{ entity_type: string; entity_id: string; added_by: string }>("SELECT entity_type, entity_id, added_by FROM attachments WHERE id = ?", req.params.id);
     if (!a) throw notFound();
     if (a.added_by !== u.id && !canEditAttachments(db, u, a.entity_type, a.entity_id)) throw forbidden();
+    const key = db.get<{ storage_key: string | null }>("SELECT storage_key FROM attachments WHERE id = ?", req.params.id)?.storage_key ?? null;
     db.run("DELETE FROM attachments WHERE id = ?", req.params.id);
+    removeFile(db, req.ctx.config, key);
     audit(db, req, "attachment.delete", { type: a.entity_type, id: a.entity_id });
     res.json({ ok: true });
+  }),
+);
+
+// ---------------------------------------------------------------- file uploads
+// Raw body (the file itself); metadata in query/headers. Size limit from MAX_UPLOAD_MB (default 15).
+coreRouter.post(
+  "/attachments/upload",
+  (req, res, next) => express.raw({ type: () => true, limit: `${req.ctx.config.maxUploadMb}mb` })(req, res, next),
+  h((req, res) => {
+    const u = currentUser(req);
+    const db = req.ctx.db;
+    const type = String(req.query.entity_type ?? "");
+    const id = String(req.query.entity_id ?? "");
+    const rawName = decodeURIComponent(String(req.headers["x-file-name"] ?? ""));
+    const name = safeFileName(rawName);
+    const title = String(req.query.title ?? "").trim().slice(0, 300) || name;
+    if (!canEditAttachments(db, u, type, id)) throw forbidden();
+    const buf = req.body as Buffer;
+    if (!Buffer.isBuffer(buf) || !buf.length) throw badRequest("The file is empty.");
+    const ext = extensionOf(name);
+    const mime = ALLOWED_TYPES[ext];
+    if (!mime) throw badRequest(`That file type isn't allowed. Allowed: ${Object.keys(ALLOWED_TYPES).join(", ")}.`);
+    if (!looksLike(ext, buf)) throw badRequest(`The file's contents don't match a .${ext} file.`);
+    const key = storeFile(db, req.ctx.config, buf, ext);
+    const aid = newId("att");
+    db.insert("attachments", {
+      id: aid, entity_type: type, entity_id: id, title, url: `/api/attachments/${aid}/file`, kind: "file", description: "",
+      added_by: u.id, storage_key: key, file_name: name, mime_type: mime, size_bytes: buf.length, created_at: nowIso(),
+    });
+    const projectId = type === "project" ? id : (db.get<{ project_id: string | null }>(`SELECT project_id FROM ${tableFor(type)} WHERE id = ?`, id)?.project_id ?? null);
+    activity(db, u, "document.added", { type, id, label: title }, { projectId });
+    audit(db, req, "attachment.upload", { type, id }, { file: name, size: buf.length });
+    res.status(201).json(db.get("SELECT * FROM attachments WHERE id = ?", aid));
+  }),
+);
+
+coreRouter.get(
+  "/attachments/:id/file",
+  h((req, res) => {
+    const u = currentUser(req);
+    const db = req.ctx.db;
+    const a = db.get<{ entity_type: string; entity_id: string; storage_key: string | null; file_name: string | null; mime_type: string | null }>(
+      "SELECT entity_type, entity_id, storage_key, file_name, mime_type FROM attachments WHERE id = ?",
+      req.params.id,
+    );
+    // Same answer for "missing" and "not allowed": never reveal that a restricted file exists.
+    if (!a || !a.storage_key || !canViewEntity(db, u, a.entity_type, a.entity_id)) throw notFound("File not found.");
+    const p = filePath(db, req.ctx.config, a.storage_key);
+    if (!p) throw notFound("File not found.");
+    const fname = a.file_name ?? "file";
+    res.setHeader("Content-Type", a.mime_type ?? "application/octet-stream");
+    res.setHeader("Content-Disposition", `attachment; filename="${fname.replace(/[^\x20-\x7e]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(fname)}`);
+    res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox");
+    res.setHeader("Cache-Control", "private, no-store");
+    res.sendFile(p);
   }),
 );
 

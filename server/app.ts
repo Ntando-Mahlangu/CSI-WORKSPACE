@@ -7,6 +7,7 @@ import type { AppConfig, AppContext } from "./lib/context.js";
 import { errorHandler, HttpError } from "./lib/http.js";
 import { csrfGuard, requireAuth, sessionMiddleware } from "./lib/auth.js";
 import { authRouter } from "./routes/auth.js";
+import { registerEmail } from "./email.js";
 import { coreRouter } from "./routes/core.js";
 import { workspaceRouter } from "./routes/workspace.js";
 import { tasksRouter } from "./routes/tasks.js";
@@ -20,6 +21,7 @@ import { managementRouter } from "./routes/management.js";
 import { opportunitiesRouter } from "./routes/opportunities.js";
 import { learningRouter } from "./routes/learning.js";
 import { adminRouter } from "./routes/admin.js";
+import { adminOpsRouter } from "./routes/adminOps.js";
 import { notificationsRouter } from "./routes/notifications.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -42,11 +44,20 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     google: { clientId: env.GOOGLE_CLIENT_ID || "", clientSecret: env.GOOGLE_CLIENT_SECRET || "", allowedDomain: env.GOOGLE_ALLOWED_DOMAIN || "" },
     // Fixed, documented password for FICTIONAL demo accounts in development only. Never used in production.
     demoPassword: env.DEMO_PASSWORD || (nodeEnv === "production" ? "" : DEFAULT_DEMO_PASSWORD),
+    email: {
+      provider: env.EMAIL_PROVIDER === "resend" || env.EMAIL_PROVIDER === "postmark" ? env.EMAIL_PROVIDER : "none",
+      apiKey: env.EMAIL_API_KEY || "",
+      from: env.EMAIL_FROM || "",
+    },
+    // Uploaded files live next to the database (on the persistent volume) unless UPLOAD_DIR is set.
+    uploadDir: env.UPLOAD_DIR || "",
+    maxUploadMb: Math.min(Math.max(Number(env.MAX_UPLOAD_MB) || 15, 1), 100),
   };
 }
 
 export function createApp(db: Db, config: AppConfig) {
   const ctx: AppContext = { db, config };
+  registerEmail(ctx);
   const app = express();
   app.disable("x-powered-by");
   app.set("trust proxy", config.env === "production" ? 1 : false);
@@ -90,6 +101,7 @@ export function createApp(db: Db, config: AppConfig) {
   api.use("/management", managementRouter);
   api.use("/", opportunitiesRouter); // /opportunities
   api.use("/", learningRouter); // /learning, /improvements
+  api.use("/admin", adminOpsRouter);
   api.use("/admin", adminRouter);
   api.use("/notifications", notificationsRouter);
   api.use((_req, _res, next) => next(new HttpError(404, "Unknown API endpoint.")));

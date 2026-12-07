@@ -11,6 +11,8 @@ import type { AppContext } from "./lib/context.js";
 import type { Db } from "./db/index.js";
 import { newId, nowIso, addDays } from "./lib/ids.js";
 import { audit, getSetting, notify, orgToday } from "./lib/events.js";
+import { createBackup, hasBackupToday } from "./backup.js";
+import { queueDigests } from "./email.js";
 
 export interface RuleResult {
   key: string;
@@ -25,6 +27,16 @@ type RuleFn = (db: Db, today: string, config: Record<string, unknown>) => { noti
 const num = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) ? v : d);
 
 const RULES: Record<string, RuleFn> = {
+  email_daily_digest(db) {
+    const r = queueDigests(db);
+    return { notified: r.queued, detail: r.detail };
+  },
+  daily_backup(db) {
+    if (db.file === ":memory:") return { notified: 0, detail: "In-memory database — nothing to back up" };
+    if (hasBackupToday(db)) return { notified: 0, detail: "Today's backup already exists" };
+    const b = createBackup(db, "auto");
+    return { notified: 0, detail: `Created ${b.name} (${Math.round(b.size_bytes / 1024)} KB)` };
+  },
   task_due_reminders(db, today, config) {
     const days = num(config.days, getSetting(db, "notifications.reminder_days_before_due", 2));
     let n = 0;

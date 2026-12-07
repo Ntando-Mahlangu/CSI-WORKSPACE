@@ -193,7 +193,7 @@ function Board({ items, onMove }: { items: Opportunity[]; onMove: (o: Opportunit
   const canMove = (o: Opportunity) => o.owner_id === me?.user.id || o.created_by === me?.user.id || can("opportunity.manage") || can("management.view");
   if (!items.length) return <EmptyState icon="target" title="No opportunities match">Add an opportunity, or check the suggested signals tab.</EmptyState>;
   return (
-    <div className="kanban" role="list" aria-label="Opportunity pipeline">
+    <div className="kanban" role="group" aria-label="Opportunity pipeline">
       {STAGES.map((stage) => {
         const col = items.filter((o) => o.stage === stage);
         const total = col.reduce((a, o) => a + (o.estimated_value ?? 0), 0);
@@ -216,7 +216,7 @@ function Board({ items, onMove }: { items: Opportunity[]; onMove: (o: Opportunit
               <StatusBadge kind="opportunity" value={stage} />
               <span className="opp-col-total">{col.length}{total ? ` · ${money(total)}` : ""}</span>
             </div>
-            <div className="kanban-col-body" role="list">
+            <div className="kanban-col-body" role={col.length ? "list" : undefined}>
               {col.map((o) => (
                 <article
                   key={o.id}

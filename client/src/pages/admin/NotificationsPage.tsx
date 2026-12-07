@@ -90,7 +90,8 @@ export default function NotificationsPage() {
               <div key={n.id} role="listitem" className={`ntf-item ${n.read_at ? "" : "unread"}`}>
                 <span className={`ntf-dot ${n.read_at ? "read" : ""}`} aria-hidden />
                 <Icon name={TYPE_ICON[n.type] ?? "bell"} />
-                <button className="ntf-open" onClick={() => open(n)} aria-label={`${n.read_at ? "" : "Unread: "}${n.title}`}>
+                <button className="ntf-open" onClick={() => open(n)}>
+                  {!n.read_at && <span className="sr-only">Unread: </span>}
                   <div className="ntf-title">{n.title}</div>
                   {n.body && <div className="small muted">{n.body}</div>}
                   <div className="tiny muted" title={fmtDateTime(n.created_at)}>{relTime(n.created_at)}</div>

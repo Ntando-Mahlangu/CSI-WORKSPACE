@@ -4,6 +4,7 @@ import { useApi } from "../../lib/hooks";
 import { useAuth, useToast } from "../../lib/app-state";
 import { Button, Card, Checkbox, ErrorState, FormError, Loading, SelectInput, TextInput, Callout } from "../../components/ui";
 import { errFields } from "./shared";
+import { EmailCard } from "./OpsCards";
 
 interface Settings {
   "org.name": string; "org.short_name": string; "org.timezone": string; "org.currency": string; "ai.enabled": boolean;
@@ -88,8 +89,8 @@ export default function SettingsTab() {
           <TextInput label="Remind assignees this many days before due" type="number" min={0} max={14} value={f["notifications.reminder_days_before_due"]} onChange={(v) => set("notifications.reminder_days_before_due", Number(v))} error={errors["notifications.reminder_days_before_due"]} />
           <SelectInput label="Default Fakawe audience" value={f["fakawe.default_audience"]} onChange={(v) => set("fakawe.default_audience", v)} options={[{ value: "management", label: "Management only" }, { value: "all_staff", label: "All staff (after approval)" }]} />
         </div>
-        <p className="small muted">Email notifications are not configured — notifications are delivered in-app. See Integrations.</p>
       </Card>
+      <EmailCard />
       <div className="form-actions">
         <Button onClick={() => data && setF(data)}>Discard changes</Button>
         <Button variant="primary" loading={busy} onClick={save}>Save settings</Button>

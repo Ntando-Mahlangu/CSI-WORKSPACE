@@ -111,9 +111,12 @@ export function integrationStatus(c: AppConfig): IntegrationStatus[] {
     {
       key: "email_notifications",
       name: "Email notifications",
-      status: "planned",
-      detail: "Needs an SMTP/transactional email provider.",
-      fallback: "In-app notification centre.",
+      status: c.email.provider !== "none" && c.email.apiKey && c.email.from ? "configured" : "not_configured",
+      detail:
+        c.email.provider !== "none" && c.email.apiKey && c.email.from
+          ? `Provider: ${c.email.provider}, sending from ${c.email.from}. Switch it on and send a test under Administration → Settings → Email.`
+          : "Set EMAIL_PROVIDER (resend or postmark), EMAIL_API_KEY and EMAIL_FROM on the server.",
+      fallback: "In-app notification centre only.",
     },
   ];
 }

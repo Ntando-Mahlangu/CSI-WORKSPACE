@@ -95,8 +95,10 @@ export function Comments({ entityType, entityId, title = "Comments" }: { entityT
 }
 
 // ------------------------------------------------------------------ document links
-interface Attachment { id: string; title: string; url: string; kind: string; description: string; added_by_name: string; created_at: string }
-const KIND_LABEL: Record<string, string> = { google_doc: "Google Doc", google_sheet: "Google Sheet", google_drive_folder: "Drive folder", pdf: "PDF", link: "Link" };
+interface Attachment { id: string; title: string; url: string; kind: string; description: string; added_by_name: string; created_at: string; file_name?: string | null; size_bytes?: number | null }
+const KIND_LABEL: Record<string, string> = { google_doc: "Google Doc", google_sheet: "Google Sheet", google_drive_folder: "Drive folder", pdf: "PDF", link: "Link", file: "Uploaded file" };
+const ACCEPT = ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp,.txt,.csv,.md,.png,.jpg,.jpeg,.gif,.webp";
+const fileSize = (n?: number | null) => (!n ? "" : n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 export function DocumentLinks({ entityType, entityId, canEdit = true, title = "Documents & links" }: { entityType: string; entityId: string; canEdit?: boolean; title?: string }) {
   const { data, loading, reload } = useApi<Attachment[]>("/attachments", { entity_type: entityType, entity_id: entityId });
@@ -122,6 +124,28 @@ export function DocumentLinks({ entityType, entityId, canEdit = true, title = "D
       setBusy(false);
     }
   };
+  const [uploading, setUploading] = useState(false);
+  const fileInput = React.useRef<HTMLInputElement>(null);
+  const upload = async (file: File) => {
+    setUploading(true);
+    try {
+      const res = await fetch(`/api/attachments/upload?entity_type=${encodeURIComponent(entityType)}&entity_id=${encodeURIComponent(entityId)}`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "x-csi-request": "1", "x-file-name": encodeURIComponent(file.name), "content-type": file.type || "application/octet-stream" },
+        body: file,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(res.status === 413 ? "That file is too large." : data.error || "Upload failed.");
+      toast.success(`Uploaded ${file.name}`);
+      reload();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setUploading(false);
+      if (fileInput.current) fileInput.current.value = "";
+    }
+  };
   const remove = async (id: string) => {
     await api.del(`/attachments/${id}`).then(() => { toast.success("Link removed"); reload(); }, (e) => toast.error(e.message));
   };
@@ -130,9 +154,15 @@ export function DocumentLinks({ entityType, entityId, canEdit = true, title = "D
       <div className="row-between">
         <h3>{title}</h3>
         {canEdit && (
-          <Button size="sm" icon="plus" onClick={() => setOpen(true)}>
-            Add link
-          </Button>
+          <div className="row">
+            <input ref={fileInput} type="file" accept={ACCEPT} className="sr-only" id={`upload-${entityId}`} aria-label="Choose a file to upload" tabIndex={-1} onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
+            <Button size="sm" icon="upload" loading={uploading} onClick={() => fileInput.current?.click()}>
+              Upload file
+            </Button>
+            <Button size="sm" icon="plus" onClick={() => setOpen(true)}>
+              Add link
+            </Button>
+          </div>
         )}
       </div>
       {loading && !data ? (
@@ -143,11 +173,17 @@ export function DocumentLinks({ entityType, entityId, canEdit = true, title = "D
             <div className="list-item" key={a.id}>
               <Icon name={a.kind === "google_drive_folder" ? "folder" : "file"} />
               <div style={{ minWidth: 0, flex: 1 }}>
-                <a className="title" href={a.url} target="_blank" rel="noopener noreferrer">
-                  {a.title} <Icon name="external" size={12} />
-                </a>
+                {a.kind === "file" ? (
+                  <a className="title" href={a.url} download>
+                    {a.title} <Icon name="download" size={12} />
+                  </a>
+                ) : (
+                  <a className="title" href={a.url} target="_blank" rel="noopener noreferrer">
+                    {a.title} <Icon name="external" size={12} />
+                  </a>
+                )}
                 <div className="meta">
-                  <span>{KIND_LABEL[a.kind] ?? "Link"}</span>
+                  <span>{KIND_LABEL[a.kind] ?? "Link"}{a.kind === "file" && a.file_name ? ` · ${a.file_name}` : ""}{a.size_bytes ? ` · ${fileSize(a.size_bytes)}` : ""}</span>
                   <span>Added by {a.added_by_name ?? "former user"} · {relTime(a.created_at)}</span>
                 </div>
                 {a.description && <div className="small muted">{a.description}</div>}
@@ -161,7 +197,7 @@ export function DocumentLinks({ entityType, entityId, canEdit = true, title = "D
           ))}
         </div>
       ) : (
-        <p className="muted small">No documents linked. Add Google Drive, Docs, Sheets or other secure links.</p>
+        <p className="muted small">No documents yet. Upload a file (PDF, Office documents, images, text — up to 15 MB) or add a Google Drive/Docs link.</p>
       )}
       <Modal
         open={open}

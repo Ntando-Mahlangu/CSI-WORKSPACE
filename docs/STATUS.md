@@ -1,14 +1,14 @@
 # CSI Workspace — Implementation Status
 
-_Last verified: 2026-11-26 (local and GitHub Actions)._
+_Last verified: 2026-12-07 (local, GitHub Actions and live on Railway)._
 
 ## Test results
 
 | Suite | Result |
 |---|---|
 | `npm run typecheck` (server + client) | passing |
-| `npm test`: 16 files / 119 API, permission and AI-layer tests (in-memory DB) | 119 passed |
-| `npm run test:e2e`: Playwright, real built app (desktop + mobile) | 7 passed |
+| `npm test`: 18 files / 134 API, permission, AI-layer, backup, email and upload tests (in-memory DB) | 134 passed |
+| `npm run test:e2e`: Playwright, real built app (desktop + mobile, incl. accessibility) | 10 passed |
 | `npm run build` | passing (initial JS ~209 kB, modules lazy-loaded) |
 
 The tests cover:
@@ -91,3 +91,30 @@ The browser tests also walk the full meeting flow: notes → extraction → acce
 4. Build Google Drive and Calendar integration (read-only scopes first).
 5. Add email notifications, starting with a daily digest.
 6. Plan the move to PostgreSQL and full-text search before an organisation-wide rollout.
+
+## Added on 2026-12-07
+
+- **Automatic backups:** a daily snapshot is kept on the server disk (the newest 14, configurable). Admins can **Back up now**, **Download** backups, and follow the restore steps under Administration → Data & retention. Off-site copies are still manual: download weekly.
+- **Email notifications** (Resend or Postmark):
+  - Important items (task assigned, review requested, changes requested, decision needed, report to review and so on) are emailed immediately. Everything else goes into one daily summary from 06:00.
+  - Each person chooses immediate, daily summary only, or no email.
+  - Admins switch email on and send a test from Administration → Settings.
+  - Requires `EMAIL_PROVIDER`, `EMAIL_API_KEY` and `EMAIL_FROM`.
+  - Verified against a stand-in for the provider's API, not against a live provider account.
+- **File uploads** on any record's Documents section:
+  - Allowed: PDF, Office, OpenDocument, images, text and CSV, up to 15 MB.
+  - Contents are checked against the file type.
+  - Files are stored under random names and always served as downloads.
+  - Only people who can see the record can download its files.
+- **Accessibility:** automated WCAG 2.1 AA checks (axe) run on 24 screens with **zero violations**, and they're now part of the browser test suite. Fixed along the way: text contrast, progress-bar names, the opportunity board structure, stat-card and notification names, underlined in-text links, and the upload control label. This is not a substitute for testing with real screen-reader users.
+- **Load test** (production build, 4-core machine, demo data, 50 simultaneous users per test):
+
+  | Request | Avg response | Throughput | Errors |
+  |---|---|---|---|
+  | Workspace summary | 36 ms | ~1,380/s | 0 |
+  | Task list | 75 ms | ~650/s | 0 |
+  | Project portfolio (heaviest) | 142 ms | ~350/s | 0 |
+  | Search | 121 ms | ~410/s | 0 |
+  | Creating tasks (20 writers) | 35 ms | ~555/s | 0 |
+
+  That's far beyond what a pilot of tens of people generates. Railway's server is smaller than the test machine, so expect slower but still comfortable numbers there.
