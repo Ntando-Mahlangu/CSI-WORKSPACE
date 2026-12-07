@@ -37,13 +37,24 @@ const hasClientBuild = [new URL("../dist-client/index.html", import.meta.url), n
     return false;
   }
 });
-const server = app.listen(port, () => {
+const server = app.listen(port, "0.0.0.0", () => {
   console.log(`CSI Workspace API listening on port ${port} (${config.env})`);
   if (hasClientBuild) console.log(`\n  ➜  Open http://localhost:${port}\n`);
   else console.log(`\n  ➜  Open http://localhost:5173  (the web app, served by Vite in development)\n`);
   if (db.get("SELECT 1 FROM users WHERE is_demo = 1 LIMIT 1") && config.env !== "production" && config.demoPassword)
     console.log(`  Demo sign-in: e.g. lerato@demo.csi.example / ${config.demoPassword}\n`);
 });
+// On Railway the public domain's "target port" is set by hand and often doesn't match the PORT
+// Railway injects, which shows as "Application failed to respond". Also answer on the common
+// ports (4000, 8080) there so the domain works whichever one it targets.
+if (process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PROJECT_ID) {
+  for (const extra of [4000, 8080]) {
+    if (extra === port) continue;
+    app
+      .listen(extra, "0.0.0.0", () => console.log(`  (Railway) also answering on port ${extra}`))
+      .on("error", (e: NodeJS.ErrnoException) => console.warn(`  (Railway) could not also listen on ${extra}: ${e.code}`));
+  }
+}
 server.on("error", (e: NodeJS.ErrnoException) => {
   if (e.code === "EADDRINUSE") console.error(`\nPort ${port} is already in use. Stop the other process or set PORT=<another port> in .env.\n`);
   else console.error(e);
