@@ -12,6 +12,25 @@ Administration appears in the sidebar for anyone who holds an `admin.*` permissi
 6. **Report templates:** call report variants, the Fakawe digest and the project report. You can rename, reorder and enable or disable sections.
 7. If you seeded demo data, use **Data → Purge demo data** before loading real information.
 
+## Self-service sign-up
+
+Configure this under **Administration → Settings → Sign-up**.
+- **Allowed email domains**, for example `changescienceteam.com`. Sign-up stays closed until at least one domain is set.
+- **Who can create an account:**
+  - **Administrator approves each account** (recommended).
+  - **Approved automatically once they confirm their email.** This needs email set up.
+  - **Off.**
+- **Role given to new accounts:** an administrator role can never be given automatically.
+
+**Pending requests** appear at the top of **Administration → Users**, and administrators get a notification. Choose the role and team, then click **Approve** or **Reject**.
+
+Sign-up never reveals whether an email address already has an account. With email set up:
+- people confirm their address before approval
+- they're emailed when they're approved
+- **Forgot password** sends a one-time reset link that also signs them out everywhere.
+
+**Google sign-in** follows the same rules: people from an allowed domain who sign in with Google for the first time become sign-up requests.
+
 ## Roles (defaults)
 
 | Role | Key permissions |

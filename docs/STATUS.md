@@ -7,7 +7,7 @@ _Last verified: 2026-12-08 (local, GitHub Actions and live on Railway)._
 | Suite | Result |
 |---|---|
 | `npm run typecheck` (server + client) | passing |
-| `npm test`: 19 files / 141 API, permission, AI-layer, backup, email, upload and Google tests (in-memory DB) | 141 passed |
+| `npm test`: 20 files / 151 API, permission, AI-layer, backup, email, upload, Google and sign-up tests (in-memory DB) | 151 passed |
 | `npm run test:e2e`: Playwright, real built app (desktop + mobile, incl. accessibility) | 10 passed |
 | `npm run build` | passing (initial JS ~209 kB, modules lazy-loaded) |
 
@@ -128,3 +128,16 @@ The app connects through a CSI-owned **service account** (setup: docs/GOOGLE_SET
 - **Administration → Integrations → Test Google connection** checks each piece and explains any fix needed.
 - Tested against a local stand-in for Google's token, Drive and Calendar endpoints, including verification of the signed service-account login. **Not yet tested against Google itself.** That happens when CSI completes the setup and runs the connection test.
 - Limitation: without domain-wide delegation, a service account can't send calendar invitations to attendees, so events appear on the shared calendar instead.
+
+## Added on 2026-12-08: self-service sign-up and password reset
+
+- A **Create an account** link on the sign-in page, limited to CSI work-email domains set by an administrator. Sign-up is closed until a domain is set.
+- **Administrator approval** (default), or **automatic approval after email confirmation** (needs email set up). Pending requests are listed in Administration → Users with Approve and Reject, and administrators are notified.
+- **Forgot password:** emails a one-time 1-hour link and signs the person out everywhere. Without email, it tells people to ask an administrator.
+- **Security:**
+  - Responses never reveal whether an address has an account.
+  - Sign-up, reset and resend are rate-limited.
+  - Tokens are single-use and stored only as hashes.
+  - New accounts can't automatically receive administrator roles, and granting an admin role on approval needs role-management rights.
+  - Every step is audited.
+- First-time Google sign-in from an allowed domain becomes a sign-up request.

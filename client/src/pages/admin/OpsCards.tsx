@@ -4,7 +4,8 @@ import { api, downloadUrl } from "../../lib/api";
 import { useApi } from "../../lib/hooks";
 import { useToast } from "../../lib/app-state";
 import { fmtDateTime, humanize } from "../../lib/format";
-import { Badge, Button, Callout, Card, Checkbox, ErrorState, Loading, TextInput } from "../../components/ui";
+import { Badge, Button, Callout, Card, Checkbox, ErrorState, Loading, SelectInput, TextInput } from "../../components/ui";
+import { useLookups } from "../../lib/app-state";
 
 const kb = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
@@ -158,6 +159,118 @@ export function EmailCard() {
               </ul>
             </Callout>
           )}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+// ------------------------------------------------------------------ sign-ups
+interface Pending { id: string; name: string; email: string; job_title: string; signup_status: string; email_verified_at: string | null; created_at: string }
+
+export function PendingSignupsCard() {
+  const toast = useToast();
+  const { lookups, reload: reloadLookups } = useLookups();
+  const { data, error, reload } = useApi<Pending[]>("/admin/signups");
+  const roles = useApi<{ roles: { key: string; name: string }[]; default_role: string }>("/admin/signup-settings");
+  const [choice, setChoice] = useState<Record<string, { role: string; team: string }>>({});
+  const [busy, setBusy] = useState("");
+  if (error || !data || data.length === 0) return null; // nothing waiting → no card
+  const roleOptions = (roles.data?.roles ?? [{ key: "employee", name: "Employee" }]).map((r) => ({ value: r.key, label: r.name }));
+  const act = async (p: Pending, action: "approve" | "reject") => {
+    setBusy(p.id + action);
+    const c = choice[p.id] ?? { role: roles.data?.default_role ?? "employee", team: "" };
+    try {
+      await api.post(`/admin/signups/${p.id}/${action}`, action === "approve" ? { role_key: c.role, team_id: c.team || null } : {});
+      toast.success(action === "approve" ? `${p.name} can now sign in` : `Request from ${p.name} rejected`);
+      reload();
+      reloadLookups();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy("");
+    }
+  };
+  return (
+    <Card title={`Accounts waiting for approval (${data.length})`}>
+      <div className="list">
+        {data.map((p) => {
+          const c = choice[p.id] ?? { role: roles.data?.default_role ?? "employee", team: "" };
+          const waitingEmail = p.signup_status === "pending_verification";
+          return (
+            <div className="list-item" key={p.id} style={{ flexWrap: "wrap" }}>
+              <div style={{ minWidth: 220, flex: 1 }}>
+                <div className="title">{p.name}</div>
+                <div className="meta">
+                  <span>{p.email}</span>
+                  {p.job_title && <span>{p.job_title}</span>}
+                  <span>Requested {fmtDateTime(p.created_at)}</span>
+                  {waitingEmail ? <Badge tone="warn" icon="clock">Hasn't confirmed email yet</Badge> : p.email_verified_at ? <Badge tone="ok" icon="check">Email confirmed</Badge> : null}
+                </div>
+              </div>
+              <div className="row" style={{ alignItems: "flex-end" }}>
+                <SelectInput label="Role" value={c.role} onChange={(v) => setChoice({ ...choice, [p.id]: { ...c, role: v } })} options={roleOptions} />
+                <SelectInput label="Team" value={c.team} onChange={(v) => setChoice({ ...choice, [p.id]: { ...c, team: v } })} placeholder="No team" options={(lookups?.teams ?? []).map((t) => ({ value: t.id, label: t.name }))} />
+                <div className="field">
+                  <div className="row">
+                    <Button variant="primary" icon="check" loading={busy === p.id + "approve"} onClick={() => act(p, "approve")}>Approve</Button>
+                    <Button variant="ghost" loading={busy === p.id + "reject"} onClick={() => act(p, "reject")}>Reject</Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </Card>
+  );
+}
+
+interface SignupSettings { mode: "off" | "approval" | "verified"; domains: string[]; defaultRole: string; emailConfigured: boolean; roles: { key: string; name: string }[] }
+
+export function SignupSettingsCard() {
+  const toast = useToast();
+  const { data, error, loading, reload } = useApi<SignupSettings>("/admin/signup-settings");
+  const [form, setForm] = useState<{ mode: string; domains: string; role: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [fieldErr, setFieldErr] = useState<Record<string, string>>({});
+  const f = form ?? (data ? { mode: data.mode, domains: data.domains.join(", "), role: data.defaultRole } : null);
+  const save = async () => {
+    if (!f) return;
+    setBusy(true);
+    setFieldErr({});
+    try {
+      await api.patch("/admin/signup-settings", { mode: f.mode, allowed_domains: f.domains.split(/[\s,]+/).map((d) => d.replace(/^@/, "").trim()).filter(Boolean), default_role: f.role });
+      toast.success("Sign-up settings saved");
+      setForm(null);
+      reload();
+    } catch (e) {
+      const x = e as { message: string; fields?: Record<string, string> };
+      setFieldErr(x.fields ?? {});
+      toast.error(x.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card title="Sign-up" footer={<Button variant="primary" loading={busy} onClick={save} disabled={!f}>Save sign-up settings</Button>}>
+      {error ? <ErrorState error={error} onRetry={reload} /> : loading || !f || !data ? <Loading /> : (
+        <div className="stack">
+          <p className="small muted">Let CSI staff create their own account from the sign-in page. Only addresses on the domains below can sign up.</p>
+          <SelectInput
+            label="Who can create an account"
+            value={f.mode}
+            onChange={(v) => setForm({ ...f, mode: v })}
+            options={[
+              { value: "approval", label: "Staff with a work email; an administrator approves each account (recommended)" },
+              { value: "verified", label: "Staff with a work email; approved automatically once they confirm their email" },
+              { value: "off", label: "Nobody; administrators create all accounts" },
+            ]}
+          />
+          {f.mode === "verified" && !data.emailConfigured && <Callout tone="warn" icon="alert">Automatic approval needs email to be set up first (see Email notifications below).</Callout>}
+          <TextInput label="Allowed email domains" value={f.domains} onChange={(v) => setForm({ ...f, domains: v })} error={fieldErr.allowed_domains} hint="For example: changescienceteam.com. Separate several with commas." />
+          <SelectInput label="Role given to new accounts" value={f.role} onChange={(v) => setForm({ ...f, role: v })} options={data.roles.filter((r) => r.key !== "admin").map((r) => ({ value: r.key, label: r.name }))} hint="Administrators can change the role when approving." />
+          {!data.emailConfigured && <p className="tiny muted">Email isn't set up, so new accounts are approved by an administrator without an email check, and "Forgot password" tells people to ask an administrator.</p>}
         </div>
       )}
     </Card>

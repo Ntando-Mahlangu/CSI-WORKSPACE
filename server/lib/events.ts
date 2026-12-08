@@ -112,6 +112,7 @@ export interface NotifyInput {
 
 /** Notification types users may mute in their preferences. */
 export const NOTIFICATION_TYPES: Record<string, string> = {
+  signup_request: "New account waiting for approval (administrators)",
   task_assigned: "Task assigned to me",
   task_due_soon: "Task due soon / due today",
   task_overdue: "Task overdue",

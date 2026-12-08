@@ -4,6 +4,7 @@ import { useAuth } from "./lib/app-state";
 import { Layout } from "./components/Layout";
 import { Loading, PageHeader, EmptyState, LinkButton } from "./components/ui";
 import Login from "./pages/Login";
+import { ForgotPasswordPage, ResetPasswordPage, SignupPage, VerifyEmailPage } from "./pages/auth/AccountPages";
 import ForcedPasswordChange from "./pages/ChangePassword";
 const WorkspacePage = lazy(() => import("./pages/workspace/WorkspacePage"));
 const TasksModule = lazy(() => import("./pages/tasks/TasksModule"));
@@ -36,8 +37,15 @@ export default function App() {
   if (loading) return <Loading label="Loading CSI Workspace…" />;
   if (!me) {
     if (loc.pathname === "/login") return <Login />;
+    if (loc.pathname === "/signup") return <SignupPage />;
+    if (loc.pathname === "/verify-email") return <VerifyEmailPage />;
+    if (loc.pathname === "/forgot-password") return <ForgotPasswordPage />;
+    if (loc.pathname === "/reset-password") return <ResetPasswordPage />;
     return <Navigate to="/login" replace />;
   }
+  // Links from emails work whether or not someone is already signed in.
+  if (loc.pathname === "/verify-email") return <VerifyEmailPage />;
+  if (loc.pathname === "/reset-password") return <ResetPasswordPage />;
   if (me.user.must_change_password) return <ForcedPasswordChange />;
   return (
     <Layout>
@@ -45,6 +53,8 @@ export default function App() {
       <Routes>
         <Route path="/" element={<WorkspacePage />} />
         <Route path="/login" element={<Navigate to="/" replace />} />
+        <Route path="/signup" element={<Navigate to="/" replace />} />
+        <Route path="/forgot-password" element={<Navigate to="/profile" replace />} />
         <Route path="/tasks/*" element={<TasksModule />} />
         <Route path="/meetings/*" element={<MeetingsModule />} />
         <Route path="/reports/*" element={<ReportsModule />} />

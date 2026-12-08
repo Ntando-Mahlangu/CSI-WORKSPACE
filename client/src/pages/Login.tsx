@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { LogoMark } from "../components/Logo";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { authGet, authPost } from "../lib/api";
 import { useAuth } from "../lib/app-state";
 import { Button, FormError, TextInput, Callout } from "../components/ui";
@@ -14,6 +14,7 @@ const GOOGLE_ERRORS: Record<string, string> = {
   google: "Google sign-in failed. Please try again or use your password.",
   domain: "That Google account is not from CSI's Workspace domain.",
   not_provisioned: "Your account has not been set up in CSI Workspace yet. Please ask an administrator.",
+  pending_approval: "Thanks for signing up. Your account is waiting for an administrator to approve it.",
 };
 
 export default function Login() {
@@ -27,8 +28,10 @@ export default function Login() {
   const [fields, setFields] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
 
+  const [signupCfg, setSignupCfg] = useState<{ enabled: boolean } | null>(null);
   useEffect(() => {
     authGet<AuthConfig>("/config").then(setCfg).catch(() => undefined);
+    authGet<{ enabled: boolean }>("/signup-config").then(setSignupCfg).catch(() => undefined);
   }, []);
   useEffect(() => {
     if (me) nav("/", { replace: true });
@@ -85,10 +88,19 @@ export default function Login() {
           <form onSubmit={submit} noValidate>
             <TextInput label="Email" type="email" autoComplete="username" value={email} onChange={setEmail} error={fields.email} required />
             <TextInput label="Password" type="password" autoComplete="current-password" value={password} onChange={setPassword} error={fields.password} required />
+            <div className="row-between" style={{ marginTop: -6, marginBottom: 10 }}>
+              <span />
+              <Link to="/forgot-password" className="small">Forgot password?</Link>
+            </div>
             <Button type="submit" variant="primary" loading={busy} className="mt-1" style={{ width: "100%" }}>
               Sign in
             </Button>
           </form>
+          {signupCfg?.enabled && (
+            <p className="mt-3 small" style={{ textAlign: "center" }}>
+              New to CSI Workspace? <Link to="/signup" className="strong">Create an account</Link>
+            </p>
+          )}
           {cfg && cfg.demoAccounts.length > 0 && (
             <div className="mt-3">
               <Callout tone="warn" icon="info">

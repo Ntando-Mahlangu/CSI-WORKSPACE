@@ -18,6 +18,7 @@ import { audit, getSetting } from "../lib/events.js";
 import { currentUser } from "../lib/context.js";
 import { nowIso } from "../lib/ids.js";
 import { googleAuthUrl, googleConfigured, googleExchange } from "../integrations/google.js";
+import { createSignupAccount, domainAllowed, signupOpen } from "./signup.js";
 
 export const authRouter = Router();
 
@@ -47,7 +48,12 @@ authRouter.post(
     const body = parse(z.object({ email: z.string().trim().email("Enter a valid email."), password: z.string().min(1, "Enter your password.").max(200) }), req.body);
     const key = `${req.ip}|${body.email.toLowerCase()}`;
     if (!loginThrottle(key)) throw new HttpError(429, "Too many sign-in attempts. Please wait 15 minutes and try again.");
-    const u = db.get<{ id: string; email: string; password_hash: string | null; active: number }>("SELECT id, email, password_hash, active FROM users WHERE email = ?", body.email);
+    const u = db.get<{ id: string; email: string; password_hash: string | null; active: number; signup_status: string }>("SELECT id, email, password_hash, active, signup_status FROM users WHERE email = ?", body.email);
+    // A self-registered account that isn't active yet gets a helpful message, but only once the password is proven.
+    if (u && !u.active && verifyPassword(body.password, u.password_hash)) {
+      if (u.signup_status === "pending_verification") throw new HttpError(403, "Please confirm your email address first. We sent you a link when you signed up.", { reason: "pending_verification" });
+      if (u.signup_status === "pending_approval") throw new HttpError(403, "Your account is waiting for an administrator to approve it. You'll be able to sign in once it's approved.", { reason: "pending_approval" });
+    }
     if (!u || !u.active || !verifyPassword(body.password, u.password_hash)) {
       audit(db, req, "auth.login_failed", null, { email: body.email }, { id: u?.id ?? null, email: body.email });
       throw new HttpError(401, "That email and password combination is not recognised.");
@@ -120,8 +126,17 @@ authRouter.get(
       audit(db, req, "auth.login_failed", null, { email: profile.email, reason: "domain" }, { id: null, email: profile.email });
       return res.redirect("/login?error=domain");
     }
-    // Accounts are provisioned by administrators — Google sign-in never self-creates users.
-    const u = db.get<{ id: string; active: number }>("SELECT id, active FROM users WHERE email = ?", profile.email);
+    // Accounts are created by administrators, or (when self sign-up is open for this domain) start as a sign-up request.
+    const u = db.get<{ id: string; active: number; signup_status: string }>("SELECT id, active, signup_status FROM users WHERE email = ?", profile.email);
+    if (!u && signupOpen(db) && domainAllowed(db, profile.email)) {
+      const acc = createSignupAccount(req.ctx, req, { name: profile.name, email: profile.email.toLowerCase(), passwordHash: null, emailVerified: true });
+      if (acc.status !== "approved") return res.redirect("/login?error=pending_approval");
+      const token = createSession(db, acc.id, req);
+      setSessionCookie(res, token, cfg.secureCookies);
+      audit(db, req, "auth.login", { type: "user", id: acc.id }, { method: "google" }, { id: acc.id, email: profile.email });
+      return res.redirect("/");
+    }
+    if (u && !u.active && u.signup_status === "pending_approval") return res.redirect("/login?error=pending_approval");
     if (!u || !u.active) {
       audit(db, req, "auth.login_failed", null, { email: profile.email, reason: "not_provisioned" }, { id: null, email: profile.email });
       return res.redirect("/login?error=not_provisioned");

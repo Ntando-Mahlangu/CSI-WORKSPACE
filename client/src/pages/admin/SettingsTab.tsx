@@ -4,7 +4,7 @@ import { useApi } from "../../lib/hooks";
 import { useAuth, useToast } from "../../lib/app-state";
 import { Button, Card, Checkbox, ErrorState, FormError, Loading, SelectInput, TextInput, Callout } from "../../components/ui";
 import { errFields } from "./shared";
-import { EmailCard } from "./OpsCards";
+import { EmailCard, SignupSettingsCard } from "./OpsCards";
 
 interface Settings {
   "org.name": string; "org.short_name": string; "org.timezone": string; "org.currency": string; "ai.enabled": boolean;
@@ -90,6 +90,7 @@ export default function SettingsTab() {
           <SelectInput label="Default Fakawe audience" value={f["fakawe.default_audience"]} onChange={(v) => set("fakawe.default_audience", v)} options={[{ value: "management", label: "Management only" }, { value: "all_staff", label: "All staff (after approval)" }]} />
         </div>
       </Card>
+      <SignupSettingsCard />
       <EmailCard />
       <div className="form-actions">
         <Button onClick={() => data && setF(data)}>Discard changes</Button>

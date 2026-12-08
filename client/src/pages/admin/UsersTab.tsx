@@ -1,3 +1,4 @@
+import { PendingSignupsCard } from "./OpsCards";
 import { useState } from "react";
 import { api } from "../../lib/api";
 import { useApi, useDebounced } from "../../lib/hooks";
@@ -68,6 +69,7 @@ export default function UsersTab() {
 
   return (
     <div className="stack">
+      <PendingSignupsCard />
       <Card
         title="Users"
         actions={<Button variant="primary" icon="plus" onClick={() => setEditing("new")}>Add user</Button>}

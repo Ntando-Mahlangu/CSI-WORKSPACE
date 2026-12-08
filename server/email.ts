@@ -25,6 +25,7 @@ export const IMMEDIATE_TYPES = new Set([
   "knowledge_review",
   "deliverable_submitted",
   "risk_identified",
+  "signup_request",
   "system",
 ]);
 
@@ -168,6 +169,24 @@ export function queueDigests(db: Db, opts: { ignoreHour?: boolean } = {}): { que
     }
   }
   return { queued, detail: `${queued} digest email(s) queued` };
+}
+
+/** Send a one-off account email (verification, password reset, approval) right away. */
+export async function sendTransactional(
+  c: AppConfig,
+  orgName: string,
+  to: string,
+  subject: string,
+  paragraphs: string[],
+  button?: { label: string; url: string },
+): Promise<DeliveryResult> {
+  if (!emailReady(c)) return { ok: false, error: "Email is not configured" };
+  if (undeliverable(to)) return { ok: false, error: "Test-domain address" };
+  const body =
+    paragraphs.map((p) => `<p style="margin:0 0 12px">${esc(p)}</p>`).join("") +
+    (button ? `<p style="margin:16px 0"><a href="${esc(button.url)}" style="background:#2f62e8;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;display:inline-block">${esc(button.label)}</a></p><p style="font-size:12px;color:#6b7385;margin:0">Or paste this link into your browser: ${esc(button.url)}</p>` : "");
+  const text = paragraphs.join("\n\n") + (button ? `\n\n${button.label}: ${button.url}` : "") + "\n\n— CSI Workspace";
+  return deliver(c, { to, subject, text, html: layout(c, subject, body, orgName) });
 }
 
 // ------------------------------------------------------------------ delivery

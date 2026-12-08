@@ -25,6 +25,10 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
   "retention.meeting_transcripts_days": 0,
   "fakawe.default_audience": "management",
   "backup.keep": 14,
+  // Self-service sign-up: off | approval (admin approves every account) | verified (auto-approve after email confirmation)
+  "signup.mode": "approval",
+  "signup.allowed_domains": [],
+  "signup.default_role": "employee",
 };
 
 export const DEFAULT_TAXONOMIES: Record<string, string[]> = {

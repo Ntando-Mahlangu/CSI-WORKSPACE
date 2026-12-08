@@ -11,9 +11,11 @@ async function expectAccessible(page: Page, label: string) {
   expect(summary, summary.join("\n")).toEqual([]);
 }
 
-test("sign-in page is accessible", async ({ page }) => {
-  await page.goto("/login");
-  await expectAccessible(page, "/login");
+test("sign-in and account pages are accessible", async ({ page }) => {
+  for (const path of ["/login", "/signup", "/forgot-password", "/reset-password"]) {
+    await page.goto(path);
+    await expectAccessible(page, path);
+  }
 });
 
 test("main screens are accessible (management user)", async ({ page }) => {

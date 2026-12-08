@@ -24,6 +24,7 @@ import { learningRouter } from "./routes/learning.js";
 import { adminRouter } from "./routes/admin.js";
 import { adminOpsRouter } from "./routes/adminOps.js";
 import { googleRouter } from "./routes/google.js";
+import { signupAdminRouter, signupAuthRouter } from "./routes/signup.js";
 import { notificationsRouter } from "./routes/notifications.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -93,6 +94,7 @@ export function createApp(db: Db, config: AppConfig) {
   app.get("/health", (_req, res) => res.json({ ok: true }));
 
   app.use("/auth", csrfGuard, authRouter);
+  app.use("/auth", csrfGuard, signupAuthRouter);
 
   const api = express.Router();
   api.use(csrfGuard, requireAuth);
@@ -110,6 +112,7 @@ export function createApp(db: Db, config: AppConfig) {
   api.use("/", learningRouter); // /learning, /improvements
   api.use("/", googleRouter); // /google/*, /reports/:id/google-doc, /meetings/:id/calendar, /admin/google/test
   api.use("/admin", adminOpsRouter);
+  api.use("/admin", signupAdminRouter);
   api.use("/admin", adminRouter);
   api.use("/notifications", notificationsRouter);
   api.use((_req, _res, next) => next(new HttpError(404, "Unknown API endpoint.")));

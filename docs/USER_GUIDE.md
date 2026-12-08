@@ -1,5 +1,14 @@
 # CSI Workspace — User Guide
 
+## Creating an account
+
+On the sign-in page, click **Create an account**. Enter your name, your **CSI work email** and a password: at least 10 characters, with letters and numbers.
+- If email is set up, you'll get a link to **confirm your address** first.
+- An administrator then **approves** your account. Depending on CSI's settings, it may instead be approved automatically once you confirm.
+- Until then, signing in shows a "waiting for approval" message.
+
+**Forgot your password?** Click **Forgot password?** on the sign-in page. If email is set up you'll receive a reset link (valid for 1 hour). Otherwise, ask an administrator for a temporary password.
+
 ## Signing in
 
 Use your CSI email and password. If Google Workspace sign-in is enabled, choose **Continue with Google Workspace**. If an administrator created your account, you will be asked to choose a new password at first sign-in.
