@@ -19,6 +19,7 @@ export interface ReportFull {
   id: string;
   report_type: "call_report" | "fakawe" | "project_report" | string;
   title: string;
+  external_doc_url?: string;
   status: string;
   audience: string;
   version: number;
@@ -85,6 +86,8 @@ export default function ReportDetail() {
   const { id } = useParams();
   const toast = useToast();
   const { me } = useAuth();
+  const googleStatus = useApi<{ docs: boolean; calendar: boolean }>("/google/status");
+  const [gdocBusy, setGdocBusy] = useState(false);
   const { data: r, error, loading, reload, setData } = useApi<ReportFull>(`/reports/${id}`);
   const versions = useApi<VersionRow[]>(id ? `/reports/${id}/versions` : null);
   const [editing, setEditing] = useState(false);
@@ -168,10 +171,16 @@ export default function ReportDetail() {
   };
 
   const gdoc = async () => {
+    setGdocBusy(true);
     try {
-      await api.get(`/reports/${id}/export`, { format: "gdoc" });
+      const out = await api.post<{ url: string; updated: boolean }>(`/reports/${id}/google-doc`);
+      toast.success(out.updated ? "Google Doc updated with the latest version" : "Saved to Google Docs in CSI's shared folder");
+      window.open(out.url, "_blank", "noopener");
+      reload();
     } catch (e) {
       toast.error((e as Error).message);
+    } finally {
+      setGdocBusy(false);
     }
   };
 
@@ -308,7 +317,17 @@ export default function ReportDetail() {
               <Button icon="print" onClick={printPdf}>Export PDF (print view)</Button>
               <a className="btn" href={downloadUrl(`/reports/${id}/export`, { format: "html", download: 1 })}><Icon name="download" size={16} /> Download HTML</a>
               <a className="btn" href={downloadUrl(`/reports/${id}/export`, { format: "md" })}><Icon name="download" size={16} /> Download Markdown</a>
-              <Button icon="file" onClick={gdoc}>Create Google Doc</Button>
+              {googleStatus.data?.docs ? (
+                <>
+                  <Button icon="file" onClick={gdoc} loading={gdocBusy}>{r.external_doc_url ? "Update Google Doc" : "Save to Google Docs"}</Button>
+                  {r.external_doc_url && (
+                    <a className="btn btn-ghost" href={r.external_doc_url} target="_blank" rel="noopener noreferrer"><Icon name="external" size={16} /> Open in Google Docs</a>
+                  )}
+                  <p className="tiny muted">Saved to CSI's shared Google Drive folder, visible to everyone with access to that folder.</p>
+                </>
+              ) : (
+                <p className="tiny muted">Google Docs isn't set up yet (Administration → Integrations).</p>
+              )}
               {isDraft && <p className="tiny muted">Exports of unapproved reports are marked as drafts.</p>}
             </div>
           </Card>

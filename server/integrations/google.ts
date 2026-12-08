@@ -9,6 +9,7 @@
  * Those features degrade to secure document links / manual entry; see `integrationStatus()`.
  */
 import type { AppConfig } from "../lib/context.js";
+import { calendarReady, docsReady } from "./googleWorkspace.js";
 
 export const googleConfigured = (c: AppConfig) => !!(c.google.clientId && c.google.clientSecret);
 
@@ -74,24 +75,21 @@ export function integrationStatus(c: AppConfig): IntegrationStatus[] {
       fallback: "Rule-based extraction (clearly labelled), template-based report drafting, keyword search.",
     },
     {
-      key: "google_drive",
-      name: "Google Drive",
-      status: "planned",
-      detail: "Requires Drive API scope (drive.metadata.readonly) approved by CSI's Workspace admin.",
-      fallback: "Paste Drive/Docs/Sheets links on any record; links are typed and validated.",
-    },
-    {
       key: "google_docs",
-      name: "Google Docs generation",
-      status: "planned",
-      detail: "Requires Docs API scope (documents) and a service account or per-user consent.",
-      fallback: "Reports export to print-ready PDF (via browser), HTML and Markdown — paste into Docs.",
+      name: "Google Drive & Docs",
+      status: docsReady(c.googleWorkspace) ? "configured" : "not_configured",
+      detail: docsReady(c.googleWorkspace)
+        ? `Service account ${c.googleWorkspace.serviceAccount!.client_email} saves reports as Google Docs in the shared folder. Use "Test Google connection" below.`
+        : c.googleWorkspace.serviceAccountError || "Set GOOGLE_SERVICE_ACCOUNT_JSON and GOOGLE_DRIVE_FOLDER_ID (a folder in a Shared Drive, shared with the service account). See docs/GOOGLE_SETUP.md.",
+      fallback: "Reports export to PDF (print), HTML and Markdown; paste Drive/Docs links on any record; upload files.",
     },
     {
       key: "google_calendar",
       name: "Google Calendar",
-      status: "planned",
-      detail: "Requires calendar.readonly scope. Meetings can store a calendar event id today.",
+      status: calendarReady(c.googleWorkspace) ? "configured" : "not_configured",
+      detail: calendarReady(c.googleWorkspace)
+        ? `Meetings can be added to, and imported from, the shared calendar ${c.googleWorkspace.calendarId}.`
+        : c.googleWorkspace.serviceAccountError || "Set GOOGLE_SERVICE_ACCOUNT_JSON and GOOGLE_CALENDAR_ID (a calendar shared with the service account). See docs/GOOGLE_SETUP.md.",
       fallback: "Meetings are created in CSI Workspace with date/time and meeting link.",
     },
     {

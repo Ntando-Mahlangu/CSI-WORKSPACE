@@ -8,6 +8,7 @@ import { errorHandler, HttpError } from "./lib/http.js";
 import { csrfGuard, requireAuth, sessionMiddleware } from "./lib/auth.js";
 import { authRouter } from "./routes/auth.js";
 import { registerEmail } from "./email.js";
+import { parseServiceAccount } from "./integrations/googleWorkspace.js";
 import { coreRouter } from "./routes/core.js";
 import { workspaceRouter } from "./routes/workspace.js";
 import { tasksRouter } from "./routes/tasks.js";
@@ -22,6 +23,7 @@ import { opportunitiesRouter } from "./routes/opportunities.js";
 import { learningRouter } from "./routes/learning.js";
 import { adminRouter } from "./routes/admin.js";
 import { adminOpsRouter } from "./routes/adminOps.js";
+import { googleRouter } from "./routes/google.js";
 import { notificationsRouter } from "./routes/notifications.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -52,6 +54,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     // Uploaded files live next to the database (on the persistent volume) unless UPLOAD_DIR is set.
     uploadDir: env.UPLOAD_DIR || "",
     maxUploadMb: Math.min(Math.max(Number(env.MAX_UPLOAD_MB) || 15, 1), 100),
+    googleWorkspace: (() => {
+      const { sa, error } = parseServiceAccount(env.GOOGLE_SERVICE_ACCOUNT_JSON);
+      if (error) console.warn(`[google] ${error}`);
+      return { serviceAccount: sa, serviceAccountError: error, driveFolderId: (env.GOOGLE_DRIVE_FOLDER_ID || "").trim(), calendarId: (env.GOOGLE_CALENDAR_ID || "").trim() };
+    })(),
   };
 }
 
@@ -101,6 +108,7 @@ export function createApp(db: Db, config: AppConfig) {
   api.use("/management", managementRouter);
   api.use("/", opportunitiesRouter); // /opportunities
   api.use("/", learningRouter); // /learning, /improvements
+  api.use("/", googleRouter); // /google/*, /reports/:id/google-doc, /meetings/:id/calendar, /admin/google/test
   api.use("/admin", adminOpsRouter);
   api.use("/admin", adminRouter);
   api.use("/notifications", notificationsRouter);

@@ -1,5 +1,6 @@
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useState } from "react";
+import { ImportCalendarModal } from "./ImportCalendar";
 import { useApi, useDebounced } from "../../lib/hooks";
 import { useAuth, useLookups } from "../../lib/app-state";
 import { Badge, Button, EmptyState, ErrorState, Loading, PageHeader, StatusBadge, Tabs } from "../../components/ui";
@@ -19,6 +20,8 @@ export default function MeetingsList() {
   const [q, setQ] = useState(params.get("q") ?? "");
   const project = params.get("project_id") ?? "";
   const dq = useDebounced(q);
+  const googleStatus = useApi<{ docs: boolean; calendar: boolean }>("/google/status");
+  const [importOpen, setImportOpen] = useState(false);
   const { data, loading, error, reload } = useApi<{ items: MeetingListItem[]; today: string }>("/meetings", { view, q: dq, project_id: project });
   const setParam = (k: string, v: string) => {
     const p = new URLSearchParams(params);
@@ -32,7 +35,14 @@ export default function MeetingsList() {
       <PageHeader
         title="Meetings"
         subtitle="Capture what was discussed and decided, and turn it into confirmed actions."
-        actions={can("meeting.create") && <Button variant="primary" icon="plus" onClick={() => nav("/meetings/new")}>New meeting</Button>}
+        actions={
+          can("meeting.create") && (
+            <>
+              {googleStatus.data?.calendar && <Button icon="calendar" onClick={() => setImportOpen(true)}>Import from Google Calendar</Button>}
+              <Button variant="primary" icon="plus" onClick={() => nav("/meetings/new")}>New meeting</Button>
+            </>
+          )
+        }
       />
       <Tabs<View>
         value={view}
@@ -106,6 +116,7 @@ export default function MeetingsList() {
           })}
         </div>
       )}
+      <ImportCalendarModal open={importOpen} onClose={() => setImportOpen(false)} />
     </>
   );
 }

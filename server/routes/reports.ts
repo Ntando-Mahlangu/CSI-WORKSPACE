@@ -17,7 +17,7 @@ import type { Db } from "../db/index.js";
 
 export const reportsRouter = Router();
 
-interface ReportRow {
+export interface ReportRow {
   id: string;
   report_type: string;
   title: string;
@@ -383,7 +383,7 @@ export function escapeHtml(s: unknown): string {
 
 const TYPE_LABEL: Record<string, string> = { call_report: "Call report", fakawe: "Fakawe digest", project_report: "Project report" };
 
-function renderHtml(db: Db, r: ReportRow, orgName: string): string {
+export function renderHtml(db: Db, r: ReportRow, orgName: string): string {
   const n = names(db, r);
   const content = parseJson<{ sections: Section[] }>(r.content, { sections: [] });
   const meta = [

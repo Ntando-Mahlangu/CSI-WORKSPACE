@@ -58,6 +58,8 @@ export interface Meeting {
   preparation_notes: string;
   status: string;
   review_status: string;
+  calendar_event_id?: string;
+  calendar_sync?: string;
   confidential: number;
   approved_by_name: string | null;
   approved_at: string | null;

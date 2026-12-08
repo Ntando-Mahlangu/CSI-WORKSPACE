@@ -20,6 +20,7 @@ export default function MeetingDetail() {
   const { data, loading, error, reload } = useApi<MeetingDetailResponse>(`/meetings/${id}`);
   const tasks = useApi<{ items: TaskRow[] }>(id ? "/tasks" : null, { meeting_id: id, scope: "visible" });
   const templates = useApi<{ id: string; name: string; is_default: number }[]>(id ? `/meetings/${id}/report-templates` : null);
+  const googleStatus = useApi<{ docs: boolean; calendar: boolean }>("/google/status");
 
   const [busy, setBusy] = useState<string>("");
   const [notesOpen, setNotesOpen] = useState(false);
@@ -93,6 +94,19 @@ export default function MeetingDetail() {
             )}
             {perm.can_manage && data.suggestions.pending > 0 && <Button variant="ai" onClick={() => nav(`/meetings/${id}/review`)}>Review {plural(data.suggestions.pending, "suggestion")}</Button>}
             {perm.can_approve && !approved && !cancelled && <Button variant="primary" icon="checkCircle" onClick={openApprove}>Approve record</Button>}
+            {googleStatus.data?.calendar && perm.can_manage && !cancelled && !m.confidential && (
+              m.calendar_event_id ? (
+                <>
+                  <Badge tone="ok" icon="calendar">{m.calendar_sync === "imported" ? "From Google Calendar" : "On Google Calendar"}</Badge>
+                  <Button icon="refresh" loading={busy === "cal"} onClick={() => run("cal", () => api.post(`/meetings/${id}/calendar`), "Google Calendar event updated")}>Update calendar</Button>
+                  {m.calendar_sync === "pushed" && (
+                    <Button variant="ghost" loading={busy === "calrm"} onClick={() => run("calrm", () => api.del(`/meetings/${id}/calendar`), "Removed from Google Calendar")}>Remove from calendar</Button>
+                  )}
+                </>
+              ) : (
+                <Button icon="calendar" loading={busy === "cal"} onClick={() => run("cal", () => api.post(`/meetings/${id}/calendar`), "Added to CSI's Google Calendar")}>Add to Google Calendar</Button>
+              )
+            )}
             {perm.can_generate_report && (
               <Button variant="primary" icon="report" onClick={() => { setTemplateId(templates.data?.find((t) => t.is_default)?.id ?? ""); setReportOpen(true); }}>Generate call report</Button>
             )}

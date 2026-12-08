@@ -1,13 +1,13 @@
 # CSI Workspace — Implementation Status
 
-_Last verified: 2026-12-07 (local, GitHub Actions and live on Railway)._
+_Last verified: 2026-12-08 (local, GitHub Actions and live on Railway)._
 
 ## Test results
 
 | Suite | Result |
 |---|---|
 | `npm run typecheck` (server + client) | passing |
-| `npm test`: 18 files / 134 API, permission, AI-layer, backup, email and upload tests (in-memory DB) | 134 passed |
+| `npm test`: 19 files / 141 API, permission, AI-layer, backup, email, upload and Google tests (in-memory DB) | 141 passed |
 | `npm run test:e2e`: Playwright, real built app (desktop + mobile, incl. accessibility) | 10 passed |
 | `npm run build` | passing (initial JS ~209 kB, modules lazy-loaded) |
 
@@ -118,3 +118,13 @@ The browser tests also walk the full meeting flow: notes → extraction → acce
   | Creating tasks (20 writers) | 35 ms | ~555/s | 0 |
 
   That's far beyond what a pilot of tens of people generates. Railway's server is smaller than the test machine, so expect slower but still comfortable numbers there.
+
+## Added on 2026-12-08: Google Drive, Docs and Calendar
+
+The app connects through a CSI-owned **service account** (setup: docs/GOOGLE_SETUP.md). It only sees the one folder and the one calendar shared with it.
+- **Save to Google Docs** on any report. The Doc is created in the shared Drive folder, and saving again updates the same Doc. Only people who can edit or review the report can save it.
+- **Add to Google Calendar** on meetings. The event follows edits and cancellations made in CSI Workspace. Confidential meetings are refused.
+- **Import from Google Calendar.** Upcoming events on the shared calendar become meetings, and participants are matched by email.
+- **Administration → Integrations → Test Google connection** checks each piece and explains any fix needed.
+- Tested against a local stand-in for Google's token, Drive and Calendar endpoints, including verification of the signed service-account login. **Not yet tested against Google itself.** That happens when CSI completes the setup and runs the connection test.
+- Limitation: without domain-wide delegation, a service account can't send calendar invitations to attendees, so events appear on the shared calendar instead.

@@ -32,6 +32,7 @@ export interface AppConfig {
   demoPassword: string;
   email: { provider: "resend" | "postmark" | "none"; apiKey: string; from: string };
   uploadDir: string;
+  googleWorkspace: import("../integrations/googleWorkspace.js").GoogleWorkspaceConfig;
   maxUploadMb: number;
 }
 

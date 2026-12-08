@@ -9,6 +9,7 @@
  *  - Call reports are built only from human-approved meeting content.
  */
 import { Router } from "express";
+import { afterMeetingChange } from "./google.js";
 import { z } from "zod";
 import type { Request } from "express";
 import { h, parse, parsePatch, badRequest, notFound, forbidden, zDate, zOptDate, zTime, zOptId, zText, zTitle } from "../lib/http.js";
@@ -410,6 +411,7 @@ meetingsRouter.patch(
       if (sent("participants") && b.participants) setParticipants(db, m.id, b.participants, ((patch.meeting_date as string) ?? m.meeting_date) < orgToday(db));
     });
     audit(db, req, "meeting.update", { type: "meeting", id: m.id }, { fields: Object.keys(patch).concat(sent("participants") ? ["participants"] : []) });
+    afterMeetingChange(req.ctx, m.id);
     res.json({ ok: true });
   }),
 );
@@ -460,6 +462,7 @@ meetingsRouter.delete(
     db.update("meetings", m.id, { status: "cancelled", updated_at: nowIso() });
     statusChange(db, u.id, "meeting", m.id, "status", m.status, "cancelled");
     audit(db, req, "meeting.cancel", { type: "meeting", id: m.id });
+    afterMeetingChange(req.ctx, m.id);
     for (const p of participants(db, m.id)) {
       if (p.user_id && m.meeting_date >= orgToday(db)) notify(db, { userId: p.user_id, actorId: u.id, type: "meeting_upcoming", title: `Cancelled: “${m.title}” on ${m.meeting_date}`, entity: { type: "meeting", id: m.id } });
     }
