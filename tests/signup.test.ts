@@ -153,3 +153,17 @@ describe("forgot password", () => {
     expect(r.body.emailEnabled).toBe(false);
   });
 });
+
+describe("migration 120: approve existing sign-ups", () => {
+  it("activates accounts that were waiting; it runs once, so later sign-ups still need approval", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const t = await setup();
+    await signup(t, { name: "Waiting Person", email: "waiting@changescienceteam.com", password: "Strong-pass-123" }).expect(201);
+    const login = () => request(t.app).post("/auth/login").set("x-csi-request", "1").send({ email: "waiting@changescienceteam.com", password: "Strong-pass-123" });
+    await login().expect(403);
+    t.db.raw.exec(fs.readFileSync(path.join("server/db/migrations/120_approve_existing_signups.sql"), "utf8"));
+    await login().expect(200);
+    expect(t.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM schema_migrations WHERE name = '120_approve_existing_signups.sql'")?.n).toBe(1); // runs once only
+  });
+});
