@@ -151,3 +151,18 @@ describe("forgot password", () => {
     expect(r.body.emailEnabled).toBe(false);
   });
 });
+
+describe("temporary open sign-up for testing", () => {
+  it("lets any email create an account and sign in straight away", async () => {
+    process.env.SIGNUP_OPEN_FOR_TESTING = "1";
+    try {
+      const t = await setup();
+      expect((await request(t.app).get("/auth/signup-config")).body).toMatchObject({ enabled: true, openForTesting: true });
+      const r = await signup(t, { name: "Tester Person", email: "tester@gmail.com", password: "Strong-pass-123" }).expect(201);
+      expect(r.body.next).toBe("sign_in");
+      await request(t.app).post("/auth/login").set("x-csi-request", "1").send({ email: "tester@gmail.com", password: "Strong-pass-123" }).expect(200);
+    } finally {
+      delete process.env.SIGNUP_OPEN_FOR_TESTING;
+    }
+  });
+});
