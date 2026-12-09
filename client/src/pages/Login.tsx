@@ -96,11 +96,11 @@ export default function Login() {
               Sign in
             </Button>
           </form>
-          {signupCfg?.enabled && (
-            <p className="mt-3 small" style={{ textAlign: "center" }}>
-              New to CSI Workspace? <Link to="/signup" className="strong">Create an account</Link>
-            </p>
-          )}
+          <div className="row muted small" style={{ margin: "20px 0 12px" }}>
+            <span style={{ flex: 1, height: 1, background: "var(--border)" }} /> New to CSI Workspace? <span style={{ flex: 1, height: 1, background: "var(--border)" }} />
+          </div>
+          <Link to="/signup" className="btn" style={{ width: "100%" }}>Create an account</Link>
+          {signupCfg && !signupCfg.enabled && <p className="tiny muted mt-1" style={{ textAlign: "center" }}>Sign-up is currently closed. An administrator can create your account.</p>}
           {cfg && cfg.demoAccounts.length > 0 && (
             <div className="mt-3">
               <Callout tone="warn" icon="info">

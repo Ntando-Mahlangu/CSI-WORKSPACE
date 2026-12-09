@@ -76,23 +76,57 @@ export function SignupPage() {
       </AuthShell>
     );
   const domains = cfg.domains.map((d) => "@" + d).join(" or ");
+  const emailTyped = f.email.includes("@") && f.email.split("@")[1].includes(".");
+  const emailOk = cfg.domains.includes(f.email.trim().toLowerCase().split("@")[1] ?? "");
+  const checks = [
+    { ok: f.password.length >= 10, label: "At least 10 characters" },
+    { ok: /[A-Za-z]/.test(f.password), label: "Contains a letter" },
+    { ok: /[0-9]/.test(f.password), label: "Contains a number" },
+    { ok: !!f.confirm && f.password === f.confirm, label: "Both passwords match" },
+  ];
+  const steps = [
+    "Fill in your details below and click Create account.",
+    ...(cfg.emailVerification ? ["Open the email we send you and click the link to confirm your address."] : []),
+    cfg.mode === "verified" ? "That's it: sign in straight away." : "An administrator approves your account (you'll be told when to sign in).",
+  ];
   return (
     <AuthShell>
       <h1 className="mb-1">Create your account</h1>
-      <p className="muted mb-3">For CSI staff. Use your work email ({domains}).</p>
+      <p className="muted mb-2">For CSI staff, using your work email ({domains}).</p>
+      <div className="callout tone-accent mb-3">
+        <strong className="small">What happens next</strong>
+        <ol className="small" style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+          {steps.map((st) => <li key={st}>{st}</li>)}
+        </ol>
+      </div>
       <FormError message={err?.message} />
       <form onSubmit={submit} noValidate>
-        <TextInput label="Full name" autoComplete="name" value={f.name} onChange={set("name")} error={err?.fields?.name} required />
-        <TextInput label="Work email" type="email" autoComplete="email" value={f.email} onChange={set("email")} error={err?.fields?.email} required hint={`Must end in ${domains}`} />
-        <TextInput label="Job title (optional)" autoComplete="organization-title" value={f.job_title} onChange={set("job_title")} />
-        <TextInput label="Password" type="password" autoComplete="new-password" value={f.password} onChange={set("password")} error={err?.fields?.password} required hint="At least 10 characters, with letters and numbers." />
+        <TextInput label="Full name" autoComplete="name" value={f.name} onChange={set("name")} error={err?.fields?.name} required placeholder="e.g. Thandeka Zulu" />
+        <TextInput
+          label="Work email"
+          type="email"
+          autoComplete="email"
+          value={f.email}
+          onChange={set("email")}
+          required
+          placeholder={`name${cfg.domains[0] ? "@" + cfg.domains[0] : "@your-organisation"}`}
+          error={err?.fields?.email || (emailTyped && !emailOk ? `This needs to be your CSI work email (ending in ${domains}).` : undefined)}
+          hint={emailTyped && emailOk ? "✓ That's a CSI work email." : `Must end in ${domains}`}
+        />
+        <TextInput label="Job title (optional)" autoComplete="organization-title" value={f.job_title} onChange={set("job_title")} placeholder="e.g. Programme Coordinator" />
+        <TextInput label="Password" type="password" autoComplete="new-password" value={f.password} onChange={set("password")} error={err?.fields?.password} required />
         <TextInput label="Confirm password" type="password" autoComplete="new-password" value={f.confirm} onChange={set("confirm")} error={err?.fields?.confirm} required />
+        <ul className="small" aria-live="polite" style={{ listStyle: "none", padding: 0, margin: "-4px 0 14px" }}>
+          {checks.map((c) => (
+            <li key={c.label} className="row" style={{ gap: 6, color: c.ok ? "var(--ok)" : "var(--text-3)" }}>
+              <Icon name={c.ok ? "checkCircle" : "circle"} size={14} />
+              <span>{c.label}</span>
+              <span className="sr-only">{c.ok ? "(done)" : "(not yet)"}</span>
+            </li>
+          ))}
+        </ul>
         <Button type="submit" variant="primary" loading={busy} style={{ width: "100%" }}>Create account</Button>
       </form>
-      <p className="small muted mt-2">
-        {cfg.emailVerification ? "We'll email you a link to confirm your address. " : ""}
-        {cfg.mode === "verified" ? "Your account is ready as soon as you confirm it." : "An administrator approves new accounts before they can be used."}
-      </p>
       <p className="mt-3 small" style={{ textAlign: "center" }}>Already have an account? <Link to="/login" className="strong">Sign in</Link></p>
     </AuthShell>
   );
