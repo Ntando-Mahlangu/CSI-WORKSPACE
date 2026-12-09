@@ -6,7 +6,7 @@ import { Button, Callout, FormError, Loading, TextInput } from "../../components
 import { Icon } from "../../components/Icon";
 import { AuthShell } from "./AuthShell";
 
-interface SignupConfig { enabled: boolean; openForTesting?: boolean; mode: string; domains: string[]; emailVerification: boolean; passwordReset: boolean }
+interface SignupConfig { enabled: boolean; mode: string; domains: string[]; emailVerification: boolean; passwordReset: boolean }
 type Err = { message: string; fields?: Record<string, string> };
 
 function Done({ icon = "checkCircle", title, children }: { icon?: string; title: string; children: React.ReactNode }) {
@@ -25,7 +25,7 @@ export function SignupPage() {
   const [f, setF] = useState({ name: "", email: "", job_title: "", password: "", confirm: "" });
   const [err, setErr] = useState<Err | null>(null);
   const [busy, setBusy] = useState(false);
-  const [next, setNext] = useState<"verify_email" | "await_approval" | "sign_in" | null>(null);
+  const [next, setNext] = useState<"verify_email" | "await_approval" | null>(null);
   useEffect(() => {
     authGet<SignupConfig>("/signup-config").then(setCfg).catch(() => setCfg({ enabled: false, mode: "off", domains: [], emailVerification: false, passwordReset: false }));
   }, []);
@@ -40,7 +40,7 @@ export function SignupPage() {
     if (Object.keys(fields).length) return setErr({ message: "Please check the highlighted fields.", fields });
     setBusy(true);
     try {
-      const r = await authPost<{ next: "verify_email" | "await_approval" | "sign_in" }>("/signup", { name: f.name, email: f.email, job_title: f.job_title, password: f.password });
+      const r = await authPost<{ next: "verify_email" | "await_approval" }>("/signup", { name: f.name, email: f.email, job_title: f.job_title, password: f.password });
       setNext(r.next);
     } catch (e2) {
       setErr(e2 as Err);
@@ -55,14 +55,6 @@ export function SignupPage() {
         <Done icon="send" title="Check your email">
           <p>We've sent a confirmation link to <strong>{f.email}</strong>. Click it to finish creating your account. The link works for 24 hours.</p>
           <p className="small">{cfg.mode === "verified" ? "Once confirmed, you can sign in straight away." : "Once confirmed, an administrator will approve your account."} Can't find it? Check your spam folder.</p>
-        </Done>
-      </AuthShell>
-    );
-  if (next === "sign_in")
-    return (
-      <AuthShell>
-        <Done title="Your account is ready">
-          <p>Thanks, {f.name.split(" ")[0]}. You can sign in now with <strong>{f.email}</strong> and the password you chose.</p>
         </Done>
       </AuthShell>
     );
@@ -83,10 +75,9 @@ export function SignupPage() {
         </Done>
       </AuthShell>
     );
-  const anyEmail = !!cfg.openForTesting;
   const domains = cfg.domains.map((d) => "@" + d).join(" or ");
   const emailTyped = f.email.includes("@") && f.email.split("@")[1].includes(".");
-  const emailOk = anyEmail || cfg.domains.includes(f.email.trim().toLowerCase().split("@")[1] ?? "");
+  const emailOk = cfg.domains.includes(f.email.trim().toLowerCase().split("@")[1] ?? "");
   const checks = [
     { ok: f.password.length >= 10, label: "At least 10 characters" },
     { ok: /[A-Za-z]/.test(f.password), label: "Contains a letter" },
@@ -95,13 +86,13 @@ export function SignupPage() {
   ];
   const steps = [
     "Fill in your details below and click Create account.",
-    ...(cfg.emailVerification && !anyEmail ? ["Open the email we send you and click the link to confirm your address."] : []),
-    anyEmail || cfg.mode === "verified" ? "That's it: sign in straight away." : "An administrator approves your account (you'll be told when to sign in).",
+    ...(cfg.emailVerification ? ["Open the email we send you and click the link to confirm your address."] : []),
+    cfg.mode === "verified" ? "That's it: sign in straight away." : "An administrator approves your account (you'll be told when to sign in).",
   ];
   return (
     <AuthShell>
       <h1 className="mb-1">Create your account</h1>
-      <p className="muted mb-2">{anyEmail ? "Sign-up is open to any email address while we test the system." : `For CSI staff, using your work email (${domains}).`}</p>
+      <p className="muted mb-2">For CSI staff, using your work email ({domains}).</p>
       <div className="callout tone-accent mb-3">
         <strong className="small">What happens next</strong>
         <ol className="small" style={{ margin: "6px 0 0", paddingLeft: 18 }}>
@@ -112,15 +103,15 @@ export function SignupPage() {
       <form onSubmit={submit} noValidate>
         <TextInput label="Full name" autoComplete="name" value={f.name} onChange={set("name")} error={err?.fields?.name} required placeholder="e.g. Thandeka Zulu" />
         <TextInput
-          label={anyEmail ? "Email" : "Work email"}
+          label="Work email"
           type="email"
           autoComplete="email"
           value={f.email}
           onChange={set("email")}
           required
-          placeholder={anyEmail ? "you@example.com" : `name${cfg.domains[0] ? "@" + cfg.domains[0] : "@your-organisation"}`}
+          placeholder={`name${cfg.domains[0] ? "@" + cfg.domains[0] : "@your-organisation"}`}
           error={err?.fields?.email || (emailTyped && !emailOk ? `This needs to be your CSI work email (ending in ${domains}).` : undefined)}
-          hint={anyEmail ? undefined : emailTyped && emailOk ? "✓ That's a CSI work email." : `Must end in ${domains}`}
+          hint={emailTyped && emailOk ? "✓ That's a CSI work email." : `Must end in ${domains}`}
         />
         <TextInput label="Job title (optional)" autoComplete="organization-title" value={f.job_title} onChange={set("job_title")} placeholder="e.g. Programme Coordinator" />
         <TextInput label="Password" type="password" autoComplete="new-password" value={f.password} onChange={set("password")} error={err?.fields?.password} required />

@@ -35,8 +35,10 @@ const signup = (t: Awaited<ReturnType<typeof setup>>, body: Record<string, strin
 const login = (t: Awaited<ReturnType<typeof setup>>, email: string, password: string) => request(t.app).post("/auth/login").set(H).send({ email, password });
 
 describe("self-service sign-up", () => {
-  it("is closed until an administrator sets an allowed domain", async () => {
+  it("is open to CSI's domain by default, and closed when no domain is allowed", async () => {
     const t = await setup();
+    expect((await request(t.app).get("/auth/signup-config")).body).toMatchObject({ enabled: true, domains: ["changescienceteam.com"] });
+    await (await t.as("grace")).patch("/api/admin/signup-settings", { mode: "off", allowed_domains: [], default_role: "employee" }).expect(200);
     expect((await request(t.app).get("/auth/signup-config")).body.enabled).toBe(false);
     await signup(t, { name: "New Person", email: "new@csi-pilot.org", password: "Strong-pass-123" }).expect(400);
   });
@@ -149,20 +151,5 @@ describe("forgot password", () => {
     const t = await setup();
     const r = await request(t.app).post("/auth/forgot-password").set(H).send({ email: "lerato@demo.csi.example" }).expect(200);
     expect(r.body.emailEnabled).toBe(false);
-  });
-});
-
-describe("temporary open sign-up for testing", () => {
-  it("lets any email create an account and sign in straight away", async () => {
-    process.env.SIGNUP_OPEN_FOR_TESTING = "1";
-    try {
-      const t = await setup();
-      expect((await request(t.app).get("/auth/signup-config")).body).toMatchObject({ enabled: true, openForTesting: true });
-      const r = await signup(t, { name: "Tester Person", email: "tester@gmail.com", password: "Strong-pass-123" }).expect(201);
-      expect(r.body.next).toBe("sign_in");
-      await request(t.app).post("/auth/login").set("x-csi-request", "1").send({ email: "tester@gmail.com", password: "Strong-pass-123" }).expect(200);
-    } finally {
-      delete process.env.SIGNUP_OPEN_FOR_TESTING;
-    }
   });
 });

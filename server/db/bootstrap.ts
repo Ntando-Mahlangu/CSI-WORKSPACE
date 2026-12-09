@@ -27,7 +27,7 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
   "backup.keep": 14,
   // Self-service sign-up: off | approval (admin approves every account) | verified (auto-approve after email confirmation)
   "signup.mode": "approval",
-  "signup.allowed_domains": [],
+  "signup.allowed_domains": ["changescienceteam.com"], // CSI staff can request an account; an admin approves each one
   "signup.default_role": "employee",
 };
 

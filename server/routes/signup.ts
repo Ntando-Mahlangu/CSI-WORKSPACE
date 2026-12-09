@@ -23,14 +23,6 @@ import { emailReady, sendTransactional } from "../email.js";
 
 export type SignupMode = "off" | "approval" | "verified";
 
-/**
- * TEMPORARY — testing period. While on, anyone can create an account with any email and sign in
- * straight away (no domain check, no approval). On by default in production; set
- * SIGNUP_OPEN_FOR_TESTING=0 (or delete this block) to bring the normal rules back.
- */
-export const openForTesting = () =>
-  process.env.SIGNUP_OPEN_FOR_TESTING ? process.env.SIGNUP_OPEN_FOR_TESTING === "1" : process.env.NODE_ENV === "production";
-
 export function signupSettings(db: Db) {
   const mode = getSetting<SignupMode>(db, "signup.mode", "approval");
   let domains = getSetting<string[]>(db, "signup.allowed_domains", []);
@@ -40,14 +32,12 @@ export function signupSettings(db: Db) {
 
 /** Sign-up is open only with at least one allowed domain and a mode other than off. */
 export function signupOpen(db: Db) {
-  if (openForTesting()) return true;
   const s = signupSettings(db);
   return s.mode !== "off" && s.domains.length > 0;
 }
 
 export const domainOf = (email: string) => email.trim().toLowerCase().split("@")[1] ?? "";
 export function domainAllowed(db: Db, email: string) {
-  if (openForTesting()) return true;
   return signupSettings(db).domains.includes(domainOf(email));
 }
 
@@ -107,18 +97,13 @@ export function createSignupAccount(ctx: AppContext, req: Request | null, input:
   const role = db.get("SELECT 1 FROM roles WHERE key = ?", s.defaultRole) ? s.defaultRole : "employee";
   const id = newId("usr");
   const now = nowIso();
-  const testing = openForTesting();
-  const needsEmail = !testing && !input.emailVerified && emailReady(ctx.config);
+  const needsEmail = !input.emailVerified && emailReady(ctx.config);
   db.insert("users", {
     id, name: input.name, email: input.email, role_key: role, job_title: input.job_title ?? "", password_hash: input.passwordHash,
     auth_provider: input.passwordHash ? "local" : "google", active: 0, signup_status: needsEmail ? "pending_verification" : "pending_approval", created_at: now, updated_at: now,
   });
   audit(db, req, "user.signup", { type: "user", id }, { email: input.email, method: input.passwordHash ? "form" : "google" }, { id, email: input.email });
   let status: string = needsEmail ? "pending_verification" : "pending_approval";
-  if (testing) {
-    db.update("users", id, { signup_status: "approved", active: 1, updated_at: nowIso() });
-    return { id, status: "approved" };
-  }
   if (input.emailVerified) status = afterVerified(ctx, req, id);
   else if (!needsEmail) notifyApprovers(db, { id, name: input.name, email: input.email });
   return { id, status };
@@ -132,7 +117,7 @@ signupAuthRouter.get(
   h((req, res) => {
     const db = req.ctx.db;
     const s = signupSettings(db);
-    res.json({ enabled: signupOpen(db), openForTesting: openForTesting(), mode: s.mode, domains: s.domains, emailVerification: emailReady(req.ctx.config), passwordReset: emailReady(req.ctx.config) });
+    res.json({ enabled: signupOpen(db), mode: s.mode, domains: s.domains, emailVerification: emailReady(req.ctx.config), passwordReset: emailReady(req.ctx.config) });
   }),
 );
 
@@ -157,8 +142,8 @@ signupAuthRouter.post(
     }
     const problem = passwordProblems(b.password);
     if (problem) throw badRequest(problem, { fields: { password: problem } });
-    const emailOn = emailReady(req.ctx.config) && !openForTesting();
-    const next = openForTesting() ? "sign_in" : emailOn ? "verify_email" : "await_approval";
+    const emailOn = emailReady(req.ctx.config);
+    const next = emailOn ? "verify_email" : "await_approval";
     const existing = db.get<{ id: string; name: string; signup_status: string; active: number }>("SELECT id, name, signup_status, active FROM users WHERE email = ?", b.email);
     if (existing) {
       // Same answer as a new sign-up, so the form can't be used to discover who has an account.
