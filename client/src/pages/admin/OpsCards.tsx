@@ -226,7 +226,7 @@ export function PendingSignupsCard() {
   );
 }
 
-interface SignupSettings { mode: "off" | "approval" | "verified"; domains: string[]; defaultRole: string; emailConfigured: boolean; roles: { key: string; name: string }[] }
+interface SignupSettings { mode: "off" | "instant" | "approval" | "verified"; domains: string[]; defaultRole: string; emailConfigured: boolean; roles: { key: string; name: string }[] }
 
 export function SignupSettingsCard() {
   const toast = useToast();
@@ -262,7 +262,8 @@ export function SignupSettingsCard() {
             value={f.mode}
             onChange={(v) => setForm({ ...f, mode: v })}
             options={[
-              { value: "approval", label: "Staff with a work email; an administrator approves each account (recommended)" },
+              { value: "instant", label: "Staff with a work email can sign in straight away" },
+              { value: "approval", label: "Staff with a work email; an administrator approves each account" },
               { value: "verified", label: "Staff with a work email; approved automatically once they confirm their email" },
               { value: "off", label: "Nobody; administrators create all accounts" },
             ]}

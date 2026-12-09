@@ -25,8 +25,8 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
   "retention.meeting_transcripts_days": 0,
   "fakawe.default_audience": "management",
   "backup.keep": 14,
-  // Self-service sign-up: off | approval (admin approves every account) | verified (auto-approve after email confirmation)
-  "signup.mode": "approval",
+  // Self-service sign-up: off | instant (sign in straight away) | approval (admin approves every account) | verified (auto-approve after email confirmation)
+  "signup.mode": "instant",
   "signup.allowed_domains": ["changescienceteam.com"], // CSI staff can request an account; an admin approves each one
   "signup.default_role": "employee",
 };

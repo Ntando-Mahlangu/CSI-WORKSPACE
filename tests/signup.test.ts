@@ -159,6 +159,7 @@ describe("migration 120: approve existing sign-ups", () => {
     const fs = await import("node:fs");
     const path = await import("node:path");
     const t = await setup();
+    await (await t.as("grace")).patch("/api/admin/signup-settings", { mode: "approval", allowed_domains: ["changescienceteam.com"], default_role: "employee" }).expect(200);
     await signup(t, { name: "Waiting Person", email: "waiting@changescienceteam.com", password: "Strong-pass-123" }).expect(201);
     const login = () => request(t.app).post("/auth/login").set("x-csi-request", "1").send({ email: "waiting@changescienceteam.com", password: "Strong-pass-123" });
     await login().expect(403);

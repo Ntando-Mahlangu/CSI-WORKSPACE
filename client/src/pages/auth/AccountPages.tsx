@@ -25,7 +25,7 @@ export function SignupPage() {
   const [f, setF] = useState({ name: "", email: "", job_title: "", password: "", confirm: "" });
   const [err, setErr] = useState<Err | null>(null);
   const [busy, setBusy] = useState(false);
-  const [next, setNext] = useState<"verify_email" | "await_approval" | null>(null);
+  const [next, setNext] = useState<"verify_email" | "await_approval" | "sign_in" | null>(null);
   useEffect(() => {
     authGet<SignupConfig>("/signup-config").then(setCfg).catch(() => setCfg({ enabled: false, mode: "off", domains: [], emailVerification: false, passwordReset: false }));
   }, []);
@@ -40,7 +40,7 @@ export function SignupPage() {
     if (Object.keys(fields).length) return setErr({ message: "Please check the highlighted fields.", fields });
     setBusy(true);
     try {
-      const r = await authPost<{ next: "verify_email" | "await_approval" }>("/signup", { name: f.name, email: f.email, job_title: f.job_title, password: f.password });
+      const r = await authPost<{ next: "verify_email" | "await_approval" | "sign_in" }>("/signup", { name: f.name, email: f.email, job_title: f.job_title, password: f.password });
       setNext(r.next);
     } catch (e2) {
       setErr(e2 as Err);
@@ -55,6 +55,14 @@ export function SignupPage() {
         <Done icon="send" title="Check your email">
           <p>We've sent a confirmation link to <strong>{f.email}</strong>. Click it to finish creating your account. The link works for 24 hours.</p>
           <p className="small">{cfg.mode === "verified" ? "Once confirmed, you can sign in straight away." : "Once confirmed, an administrator will approve your account."} Can't find it? Check your spam folder.</p>
+        </Done>
+      </AuthShell>
+    );
+  if (next === "sign_in")
+    return (
+      <AuthShell>
+        <Done title="Your account is ready">
+          <p>Thanks, {f.name.split(" ")[0]}. You can sign in now with <strong>{f.email}</strong> and the password you chose.</p>
         </Done>
       </AuthShell>
     );
@@ -86,8 +94,8 @@ export function SignupPage() {
   ];
   const steps = [
     "Fill in your details below and click Create account.",
-    ...(cfg.emailVerification ? ["Open the email we send you and click the link to confirm your address."] : []),
-    cfg.mode === "verified" ? "That's it: sign in straight away." : "An administrator approves your account (you'll be told when to sign in).",
+    ...(cfg.emailVerification && cfg.mode !== "instant" ? ["Open the email we send you and click the link to confirm your address."] : []),
+    cfg.mode === "instant" || cfg.mode === "verified" ? "That's it: sign in straight away." : "An administrator approves your account (you'll be told when to sign in).",
   ];
   return (
     <AuthShell>

@@ -6,6 +6,7 @@
  *   - mode "approval": an administrator approves every new account (works without email).
  *   - mode "verified": accounts are approved automatically once the person confirms their email
  *     (needs email configured).
+ *   - mode "instant": anyone with an allowed work email can sign in straight away (no approval).
  *   - mode "off": no self sign-up; administrators create accounts.
  * Responses never reveal whether an email address already has an account.
  */
@@ -21,7 +22,7 @@ import { audit, getSetting, notify, setSetting } from "../lib/events.js";
 import { hashPassword, loginThrottle, passwordProblems } from "../lib/auth.js";
 import { emailReady, sendTransactional } from "../email.js";
 
-export type SignupMode = "off" | "approval" | "verified";
+export type SignupMode = "off" | "instant" | "approval" | "verified";
 
 export function signupSettings(db: Db) {
   const mode = getSetting<SignupMode>(db, "signup.mode", "approval");
@@ -97,13 +98,18 @@ export function createSignupAccount(ctx: AppContext, req: Request | null, input:
   const role = db.get("SELECT 1 FROM roles WHERE key = ?", s.defaultRole) ? s.defaultRole : "employee";
   const id = newId("usr");
   const now = nowIso();
-  const needsEmail = !input.emailVerified && emailReady(ctx.config);
+  const instant = s.mode === "instant";
+  const needsEmail = !instant && !input.emailVerified && emailReady(ctx.config);
   db.insert("users", {
     id, name: input.name, email: input.email, role_key: role, job_title: input.job_title ?? "", password_hash: input.passwordHash,
     auth_provider: input.passwordHash ? "local" : "google", active: 0, signup_status: needsEmail ? "pending_verification" : "pending_approval", created_at: now, updated_at: now,
   });
   audit(db, req, "user.signup", { type: "user", id }, { email: input.email, method: input.passwordHash ? "form" : "google" }, { id, email: input.email });
   let status: string = needsEmail ? "pending_verification" : "pending_approval";
+  if (instant) {
+    db.update("users", id, { signup_status: "approved", active: 1, updated_at: nowIso() });
+    return { id, status: "approved" };
+  }
   if (input.emailVerified) status = afterVerified(ctx, req, id);
   else if (!needsEmail) notifyApprovers(db, { id, name: input.name, email: input.email });
   return { id, status };
@@ -142,8 +148,9 @@ signupAuthRouter.post(
     }
     const problem = passwordProblems(b.password);
     if (problem) throw badRequest(problem, { fields: { password: problem } });
-    const emailOn = emailReady(req.ctx.config);
-    const next = emailOn ? "verify_email" : "await_approval";
+    const instant = signupSettings(db).mode === "instant";
+    const emailOn = emailReady(req.ctx.config) && !instant;
+    const next = instant ? "sign_in" : emailOn ? "verify_email" : "await_approval";
     const existing = db.get<{ id: string; name: string; signup_status: string; active: number }>("SELECT id, name, signup_status, active FROM users WHERE email = ?", b.email);
     if (existing) {
       // Same answer as a new sign-up, so the form can't be used to discover who has an account.
@@ -293,7 +300,7 @@ signupAdminRouter.patch(
     const db = req.ctx.db;
     const b = parse(
       z.object({
-        mode: z.enum(["off", "approval", "verified"]),
+        mode: z.enum(["off", "instant", "approval", "verified"]),
         allowed_domains: z
           .array(z.string().trim().toLowerCase().regex(/^(?!-)[a-z0-9-]+(\.[a-z0-9-]+)+$/, "Enter domains like changescienceteam.com (no @)."))
           .max(10),
