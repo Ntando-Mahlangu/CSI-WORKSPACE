@@ -1,5 +1,5 @@
 /* --- learning --- */
-.lrn-theme { border-color: #d9cdf6; background: linear-gradient(180deg, #faf8ff, #fff); }
+.lrn-theme { border-color: rgba(209, 179, 255, 0.3); background: linear-gradient(180deg, rgba(209, 179, 255, 0.1), var(--surface)); }
 .lrn-card { display: block; color: inherit; }
 .lrn-card:hover { text-decoration: none; }
 .lrn-card h3 { color: var(--text); }

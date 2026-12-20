@@ -9,7 +9,7 @@
 .mgt-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 .mgt-sev { width: 4px; align-self: stretch; border-radius: 4px; flex: 0 0 4px; }
 .mgt-sev.critical { background: var(--danger); }
-.mgt-sev.high { background: #d08a12; }
+.mgt-sev.high { background: var(--warn); }
 .mgt-sev.medium { background: var(--border-strong); }
 .mgt-chart { width: 100%; height: auto; display: block; }
 .mgt-chart .bar { fill: var(--accent); }

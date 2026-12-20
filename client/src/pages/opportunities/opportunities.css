@@ -8,5 +8,5 @@
 .opp-card-move { margin-top: 8px; }
 .opp-card-move select { font: inherit; font-size: 0.78rem; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2); width: 100%; }
 .kanban-card.dragging { opacity: 0.5; }
-.opp-signal { border-left: 3px solid #d6c8f5; }
+.opp-signal { border-left: 3px solid rgba(209, 179, 255, 0.55); }
 .opp-col-total { font-weight: 400; font-size: 0.75rem; color: var(--text-3); }

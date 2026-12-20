@@ -7,7 +7,7 @@ import { Icon } from "../../components/Icon";
 import type { AttentionItem, Overview as O } from "./types";
 import { TYPE_ICON } from "./types";
 
-const TONE_COLOR: Record<string, string> = { ok: "var(--ok)", warn: "#d08a12", danger: "var(--danger)", accent: "var(--accent)", neutral: "var(--border-strong)", ai: "var(--ai)" };
+const TONE_COLOR: Record<string, string> = { ok: "var(--ok)", warn: "var(--warn)", danger: "var(--danger)", accent: "var(--accent)", neutral: "var(--border-strong)", ai: "var(--ai)" };
 
 function Distribution({ kind, rows, field }: { kind: string; rows: { n: number; [k: string]: string | number }[]; field: string }) {
   const total = rows.reduce((a, r) => a + r.n, 0);

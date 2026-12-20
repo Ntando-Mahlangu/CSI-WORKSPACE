@@ -89,6 +89,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="shell">
+      <span className="orb" aria-hidden style={{ width: 54, height: 54, right: "7%", top: "18%" }} />
+      <span className="orb" aria-hidden style={{ width: 22, height: 22, right: "31%", top: "9%" }} />
+      <span className="orb" aria-hidden style={{ width: 36, height: 36, left: "calc(var(--sidebar-w) + 4%)", bottom: "12%" }} />
       <a className="skip-link" href="#main">
         Skip to content
       </a>
